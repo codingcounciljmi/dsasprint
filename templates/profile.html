@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_own_profile %}My Profile{% else %}{{ profile_user.name }}{% endif %} - DSA Sprint JMI{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    
+    <!-- User Info Header -->
+    <section class="card" style="margin-bottom: var(--spacing-2xl); background-color: var(--color-surface-container-low); border: none;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: var(--spacing-lg); text-align: center;">
+            <img src="{{ profile_user.avatar_url or 'https://lh3.googleusercontent.com/aida-public/AB6AXuDdP_mVqWNCUSSQN-15NwCfpjWv5ef7R-wejLtE9-yRACT7RcYmpybLbmQy1QRS4lbp-AOenGMmec0Hgk-GsNOQY_k9OPnF_Vwl0YkBuRBGRrCeicaiFIIEZ87II2TGwb3TZLcgKrAdpHEl3fxljvaFaj2Ph5SAGudRppBPXNBXu98IjrPWUkUJuyQvy6Zhq9s1kiYS3fsUrAU_MVaq7QZr_KGB7E8Bi3VSZp-XEchhr1wyA2JO7dggSE6j7uBALKD9yND9c7TI19o' }}" alt="Large Avatar" class="avatar-large">
+            <div>
+                <h1 style="font-size: 26px; margin-bottom: 2px;">{{ profile_user.name }}</h1>
+                <p class="text-muted" style="font-family: var(--font-mono); font-size: 14px;">{{ profile_user.email }}</p>
+                
+                {% if profile_user.course or profile_user.branch or profile_user.year or profile_user.gender %}
+                <div style="font-size: 13px; color: var(--color-on-surface-variant); margin-top: var(--spacing-xs); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
+                    {% if profile_user.gender %}
+                        <span style="background-color: var(--color-surface-container); padding: 4px 10px; border-radius: var(--border-radius-sm); text-transform: capitalize; font-weight: 500;">Gender: {{ profile_user.gender }}</span>
+                    {% endif %}
+                    {% if profile_user.course %}
+                        <span style="background-color: var(--color-surface-container); padding: 4px 10px; border-radius: var(--border-radius-sm); text-transform: uppercase; font-weight: 500;">Course: {{ profile_user.course }}</span>
+                    {% endif %}
+                    {% if profile_user.branch %}
+                        <span style="background-color: var(--color-surface-container); padding: 4px 10px; border-radius: var(--border-radius-sm); text-transform: capitalize; font-weight: 500;">Branch: {{ profile_user.branch }}</span>
+                    {% endif %}
+                    {% if profile_user.year %}
+                        <span style="background-color: var(--color-surface-container); padding: 4px 10px; border-radius: var(--border-radius-sm); font-weight: 500;">{{ profile_user.year }}</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if profile_user.goals %}
+                <div style="font-size: 12px; color: var(--color-on-secondary-container); margin-top: var(--spacing-xs); display: flex; gap: var(--spacing-xs); justify-content: center; flex-wrap: wrap;">
+                    <strong>Goals:</strong>
+                    {% for goal in profile_user.goals %}
+                        <span style="border: 1px solid var(--color-outline-variant); padding: 2px 8px; border-radius: 999px;">{{ goal }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <div style="display: flex; gap: var(--spacing-sm); justify-content: center; margin-top: var(--spacing-md);">
+                    <span class="badge badge-warning flex-row-center">
+                        <span class="material-symbols-outlined" style="font-size: 14px; font-variation-settings: 'FILL' 1;">local_fire_department</span>
+                        {{ profile_user.streak }} Day Streak
+                    </span>
+                    <span class="badge badge-success flex-row-center">
+                        <span class="material-symbols-outlined" style="font-size: 14px;">emoji_events</span>
+                        {{ profile_user.points }} Points
+                    </span>
+                </div>
+
+                {% if is_own_profile %}
+                <div style="margin-top: var(--spacing-md); display: flex; justify-content: center;">
+                    <a href="/onboarding" class="btn btn-secondary flex-row-center" style="font-size: 13px; padding: 6px 16px; display: inline-flex; align-items: center; gap: var(--spacing-xs); text-decoration: none; border-radius: var(--border-radius-lg);">
+                        <span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+                        Edit Profile
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: 1fr; gap: var(--spacing-xl);">
+        
+        <!-- Practice Stats Card -->
+        <div class="card" style="padding: var(--spacing-lg);">
+            <h3 style="font-size: 18px; margin-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-outline-variant); padding-bottom: var(--spacing-xs);">Praticing Stats</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--spacing-md); text-align: center;">
+                <div style="background-color: var(--color-surface-container-low); padding: var(--spacing-md); border-radius: var(--border-radius-lg);">
+                    <div style="font-size: 28px; font-weight: 700; color: var(--color-primary);">{{ solved_count }}</div>
+                    <div class="text-muted" style="font-size: 12px; font-family: var(--font-label); font-weight: 600;">SOLVED</div>
+                </div>
+                <div style="background-color: var(--color-surface-container-low); padding: var(--spacing-md); border-radius: var(--border-radius-lg);">
+                    <div style="font-size: 28px; font-weight: 700; color: var(--color-on-surface);">{{ profile_user.registered_contests|length }}</div>
+                    <div class="text-muted" style="font-size: 12px; font-family: var(--font-label); font-weight: 600;">CONTESTS</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Submissions Table -->
+        <div class="card" style="padding: var(--spacing-lg);">
+            <h3 style="font-size: 18px; margin-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-outline-variant); padding-bottom: var(--spacing-xs);">Recent Submissions</h3>
+            <div style="overflow-x: auto;">
+                <table class="custom-table" style="font-size: 14px;">
+                    <thead>
+                        <tr>
+                            <th>Problem</th>
+                            <th>Status</th>
+                            <th>Score</th>
+                            <th>Language</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if submissions %}
+                            {% for s in submissions %}
+                                <tr>
+                                    <td style="font-weight: 600;">{{ s.problemTitle }}</td>
+                                    <td>
+                                        <span class="badge {% if s.status == 'Accepted' %}badge-success{% else %}badge-danger{% endif %}">
+                                            {{ s.status }}
+                                        </span>
+                                    </td>
+                                    <td style="font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">{{ s.score }} / {{ s.maxScore|default(100) }}</td>
+                                    <td style="font-family: var(--font-mono);">{{ s.language }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: var(--color-outline); padding: var(--spacing-xl);">
+                                    {% if is_own_profile %}You haven't submitted any solutions yet.{% else %}No submissions yet.{% endif %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

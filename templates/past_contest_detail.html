@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ contest.title }} - Past Contest - DSA Sprint JMI{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    
+    <!-- Contest Header Section -->
+    <header style="margin-bottom: var(--spacing-2xl);">
+        <h1 style="font-size: 36px; margin-bottom: var(--spacing-xs);">{{ contest.title }}</h1>
+        <p class="text-muted" style="font-size: 16px;">
+            {{ contest.description }}
+        </p>
+    </header>
+
+    <div style="display: grid; grid-template-columns: 1fr; gap: var(--spacing-xl);" class="grid-layout">
+        <div style="display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--spacing-xl);">
+            
+            <!-- Problem List Section (Bento Inspired List) -->
+            <div style="grid-column: span 8 / span 8;" class="col-8">
+                <div class="card" style="padding: 0; overflow: hidden; border: 1px solid var(--color-outline-variant);">
+                    <!-- Header Row -->
+                    <div style="display: grid; grid-template-columns: 1.5fr 5.5fr 2fr 1fr 2fr; gap: var(--spacing-md); padding: var(--spacing-md); background-color: var(--color-surface-container-low); border-bottom: 1px solid var(--color-outline-variant); font-family: var(--font-label); font-size: 11px; font-weight: 700; color: var(--color-on-surface-variant); text-transform: uppercase; letter-spacing: 0.05em; text-align: center;">
+                        <div>Status</div>
+                        <div style="text-align: left;">Problem</div>
+                        <div>Difficulty</div>
+                        <div>Score</div>
+                        <div>Action</div>
+                    </div>
+                    
+                    <!-- Problem Rows -->
+                    {% if problems %}
+                        {% for p in problems %}
+                            <div class="problem-row" style="display: grid; grid-template-columns: 1.5fr 5.5fr 2fr 1fr 2fr; gap: var(--spacing-md); padding: var(--spacing-md); align-items: center; border-bottom: 1px solid var(--color-outline-variant); transition: background-color 0.15s ease;">
+                                <!-- Status Icon -->
+                                <div style="display: flex; justify-content: center; align-items: center;">
+                                    {% if user %}
+                                        {% set solve_state = user.solved_problems.get(p.id) %}
+                                        {% if solve_state and solve_state.status == 'Accepted' %}
+                                            <span class="material-symbols-outlined" style="color: var(--color-success); font-variation-settings: 'FILL' 1;">check_circle</span>
+                                        {% else %}
+                                            <span class="material-symbols-outlined text-muted" style="opacity: 0.4;">radio_button_unchecked</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="material-symbols-outlined text-muted" style="opacity: 0.4;">radio_button_unchecked</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Title and Subtitle -->
+                                <div style="text-align: left;">
+                                    <h4 style="font-size: 16px; margin: 0; font-family: var(--font-h3); font-weight: 600;">
+                                        {% if p.url %}
+                                            <a href="{{ p.url }}" target="_blank" style="color: var(--color-on-surface); text-decoration: none;" class="hover-primary">{{ p.title }}</a>
+                                        {% else %}
+                                            <span style="color: var(--color-on-surface);">{{ p.title }}</span>
+                                        {% endif %}
+                                    </h4>
+                                    <span class="text-muted" style="font-size: 12px;">Acceptance: {{ p.acceptance|default('50.0%') }}</span>
+                                </div>
+                                
+                                <!-- Difficulty Badge -->
+                                <div style="display: flex; justify-content: center;">
+                                    <span class="badge {% if p.difficulty == 'Beginner' or p.difficulty == 'Easy' %}badge-success{% elif p.difficulty == 'Intermediate' or p.difficulty == 'Medium' %}badge-warning{% else %}badge-danger{% endif %}" style="font-family: var(--font-label); font-size: 10px; font-weight: 700; text-transform: uppercase;">
+                                        {{ p.difficulty }}
+                                    </span>
+                                </div>
+                                
+                                <!-- Max Score -->
+                                <div style="text-align: center; font-family: var(--font-mono); font-size: 14px; font-weight: 700;">
+                                    {{ p.maxScore }}
+                                </div>
+                                
+                                <!-- Action Button -->
+                                <div style="display: flex; justify-content: center;">
+                                    {% if p.url %}
+                                        <a href="{{ p.url }}" target="_blank" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px; border-radius: var(--border-radius-lg);">SOLVE</a>
+                                    {% else %}
+                                        {% if user %}
+                                            <a href="/contests/live/{{ contest.id }}/problem/{{ p.id }}" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px; border-radius: var(--border-radius-lg);">SOLVE</a>
+                                        {% else %}
+                                            <button onclick="document.getElementById('btn-login').click()" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px; border-radius: var(--border-radius-lg);">SOLVE</button>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="padding: var(--spacing-xl); text-align: center;" class="text-muted">
+                            No problems assigned to this contest.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Sidebar -->
+            <div style="grid-column: span 4 / span 4;" class="col-4">
+                <!-- My Stats Card -->
+                {% if user %}
+                <section class="card" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
+                    <h2 style="font-size: 20px; font-family: var(--font-h2); font-weight: 600; margin-bottom: var(--spacing-lg);">My Stats</h2>
+                    <div style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--spacing-sm); border-bottom: 1px solid var(--color-outline-variant);">
+                            <span class="text-muted">Rank</span>
+                            <span style="font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">{{ user_stats.rank }}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--spacing-sm); border-bottom: 1px solid var(--color-outline-variant);">
+                            <span class="text-muted">Score</span>
+                            <span style="font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">{{ user_stats.score }}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="text-muted">Solved</span>
+                            <span style="font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">{{ user_stats.solved_count }} / {{ user_stats.total_count }}</span>
+                        </div>
+                    </div>
+                    
+                    {% set pct = 0 %}
+                    {% if user_stats.total_count > 0 %}
+                        {% set pct = (user_stats.solved_count / user_stats.total_count * 100)|int %}
+                    {% endif %}
+                    <div style="margin-top: var(--spacing-lg); width: 100%; height: 8px; border-radius: var(--border-radius-full); overflow: hidden; background-color: var(--color-surface-container-high);">
+                        <div style="background-color: var(--color-primary); height: 100%; width: {{ pct }}%; transition: width 0.5s ease;"></div>
+                    </div>
+                </section>
+                {% endif %}
+                
+                <!-- Resources Section -->
+                <section class="card" style="padding: var(--spacing-lg);">
+                    <h2 style="font-size: 20px; font-family: var(--font-h2); font-weight: 600; margin-bottom: var(--spacing-lg);">Resources</h2>
+                    <div style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+                        <!-- Leaderboard Modal Trigger -->
+                        <a href="javascript:void(0)" onclick="openLeaderboardModal()" class="resource-link" style="display: flex; align-items: center; gap: var(--spacing-md); text-decoration: none; color: var(--color-on-surface-variant); transition: color 0.15s ease;">
+                            <div style="width: 40px; height: 40px; border-radius: var(--border-radius-lg); background-color: var(--color-secondary-container); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
+                                <span class="material-symbols-outlined">leaderboard</span>
+                            </div>
+                            <span style="font-weight: 500;">Leaderboard</span>
+                        </a>
+                        
+                        <!-- DP Handbook Redirect Link -->
+                        {% if contest.linked_week %}
+                            <a href="/roadmap/{{ contest.linked_week }}" class="resource-link" style="display: flex; align-items: center; gap: var(--spacing-md); text-decoration: none; color: var(--color-on-surface-variant); transition: color 0.15s ease;">
+                                <div style="width: 40px; height: 40px; border-radius: var(--border-radius-lg); background-color: var(--color-secondary-container); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
+                                    <span class="material-symbols-outlined">menu_book</span>
+                                </div>
+                                <span style="font-weight: 500;">DP Handbook</span>
+                            </a>
+                        {% else %}
+                            <a href="javascript:void(0)" onclick="showToast('No handbook linked to this contest.', 'info')" class="resource-link" style="display: flex; align-items: center; gap: var(--spacing-md); text-decoration: none; color: var(--color-on-surface-variant); opacity: 0.5; cursor: not-allowed;">
+                                <div style="width: 40px; height: 40px; border-radius: var(--border-radius-lg); background-color: var(--color-secondary-container); display: flex; align-items: center; justify-content: center; color: var(--color-on-surface-variant);">
+                                    <span class="material-symbols-outlined">menu_book</span>
+                                </div>
+                                <span style="font-weight: 500;">DP Handbook (Unavailable)</span>
+                            </a>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<!-- Leaderboard Modal -->
+<div id="leaderboardModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.25s ease;">
+    <div class="card" style="width: 90%; max-width: 700px; max-height: 80%; overflow-y: auto; padding: var(--spacing-xl); position: relative; animation: slideUp 0.3s ease;">
+        <button onclick="closeLeaderboardModal()" style="position: absolute; top: var(--spacing-md); right: var(--spacing-md); background: none; border: none; cursor: pointer; color: var(--color-on-surface-variant);">
+            <span class="material-symbols-outlined" style="font-size: 28px;">close</span>
+        </button>
+        
+        <h2 style="font-size: 24px; font-family: var(--font-h2); font-weight: 600; margin-bottom: var(--spacing-lg);">Contest Standings</h2>
+        
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 2px solid var(--color-outline-variant); color: var(--color-on-surface-variant); font-family: var(--font-label); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">
+                    <th style="padding: var(--spacing-sm); width: 80px; text-align: center;">Rank</th>
+                    <th style="padding: var(--spacing-sm);">User</th>
+                    <th style="padding: var(--spacing-sm); text-align: center;">Solved</th>
+                    <th style="padding: var(--spacing-sm); text-align: center; width: 150px;">Time Taken</th>
+                    <th style="padding: var(--spacing-sm); text-align: right;">Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if standings %}
+                    {% for row in standings %}
+                        <tr style="border-bottom: 1px solid var(--color-surface-container); transition: background-color 0.15s ease; {% if user and row.uid == user.uid %}background-color: var(--color-secondary-container); font-weight: bold;{% endif %}" class="leaderboard-row">
+                            <td style="padding: var(--spacing-md) var(--spacing-sm); text-align: center; font-family: var(--font-mono); font-weight: 700;">
+                                #{{ row.rank }}
+                            </td>
+                            <td style="padding: var(--spacing-md) var(--spacing-sm); display: flex; align-items: center; gap: var(--spacing-sm);">
+                                <a href="/profile/{{ row.uid }}" class="flex-row-center user-profile-link" style="gap: var(--spacing-sm); text-decoration: none; color: inherit; display: flex; align-items: center;">
+                                    {% if row.avatar_url %}
+                                        <img src="{{ row.avatar_url }}" alt="{{ row.name }}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                                    {% else %}
+                                        <div style="width: 32px; height: 32px; border-radius: 50%; background-color: var(--color-primary); color: var(--color-on-primary); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px;">
+                                            {{ row.name[0]|upper }}
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <div style="font-size: 14px; font-weight: 600; color: var(--color-on-surface);">{{ row.name }}</div>
+                                        <div class="text-muted" style="font-size: 11px;">
+                                            {{ row.course|default('')|upper }} {% if row.branch %}({{ row.branch|upper }}){% endif %}
+                                        </div>
+                                    </div>
+                                </a>
+                            </td>
+                            <td style="padding: var(--spacing-md) var(--spacing-sm); text-align: center; font-family: var(--font-mono); color: var(--color-on-surface);">
+                                {{ row.solved_count }}
+                            </td>
+                            <td style="padding: var(--spacing-md) var(--spacing-sm); text-align: center; font-family: var(--font-mono); font-size: 12px; color: var(--color-on-surface-variant);">
+                                {{ row.time_taken_display }}
+                            </td>
+                            <td style="padding: var(--spacing-md) var(--spacing-sm); text-align: right; font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">
+                                {{ row.points }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" style="padding: var(--spacing-xl); text-align: center;" class="text-muted">
+                            No submissions recorded for this contest yet.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    @media (max-width: 1024px) {
+        .grid-layout > div {
+            grid-template-columns: 1fr !important;
+        }
+        .col-8, .col-4 {
+            grid-column: span 12 / span 12 !important;
+        }
+    }
+    
+    .problem-row:hover {
+        background-color: var(--color-surface-container-low) !important;
+    }
+    
+    .leaderboard-row:hover {
+        background-color: var(--color-surface-container-low);
+    }
+    
+    .resource-link:hover {
+        color: var(--color-primary) !important;
+    }
+    
+    @keyframes slideUp {
+        from { transform: translateY(40px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openLeaderboardModal() {
+        const modal = document.getElementById('leaderboardModal');
+        modal.style.display = 'flex';
+        // force reflow
+        modal.offsetHeight;
+        modal.style.opacity = '1';
+    }
+    
+    function closeLeaderboardModal() {
+        const modal = document.getElementById('leaderboardModal');
+        modal.style.opacity = '0';
+        setTimeout(() => {
+            modal.style.display = 'none';
+        }, 250);
+    }
+    
+    // Close modal on background click
+    document.getElementById('leaderboardModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeLeaderboardModal();
+        }
+    });
+</script>
+{% endblock %}

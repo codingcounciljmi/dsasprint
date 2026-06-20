@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - DSA Sprint JMI{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    
+    <!-- Bento Action Cards Grid -->
+    <section style="margin-bottom: var(--spacing-2xl);">
+        <div style="display: flex; flex-direction: column; gap: var(--spacing-lg);">
+            
+            <!-- Contest Sprints Section -->
+            <div style="position: relative; width: 100%;">
+                <div class="card" style="padding: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; min-height: 260px;">
+                    
+                    {% set all_contests = [] %}
+                    {% for c in live_contests %}
+                        {% set _ = all_contests.append((c, 'live')) %}
+                    {% endfor %}
+                    {% for c in upcoming_contests %}
+                        {% set _ = all_contests.append((c, 'upcoming')) %}
+                    {% endfor %}
+
+                    {% if all_contests %}
+                        <!-- Top-Right Navigation Arrows (Static) -->
+                        {% if all_contests|length > 1 %}
+                            <div style="position: absolute; top: var(--spacing-xl); right: var(--spacing-xl); z-index: 10; display: flex; gap: var(--spacing-xs);">
+                                <button class="carousel-control prev" onclick="moveSlide(-1)" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--color-outline-variant); background: var(--color-surface); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; color: var(--color-secondary); padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+                                    <span class="material-symbols-outlined" style="font-size: 18px;">chevron_left</span>
+                                </button>
+                                <button class="carousel-control next" onclick="moveSlide(1)" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--color-outline-variant); background: var(--color-surface); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; color: var(--color-secondary); padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+                                    <span class="material-symbols-outlined" style="font-size: 18px;">chevron_right</span>
+                                </button>
+                            </div>
+                        {% endif %}
+
+                        <!-- Slides Wrapper -->
+                        <div class="carousel-container" style="position: relative; width: 100%; overflow: hidden; flex-grow: 1; display: flex; flex-direction: column;">
+                            <div class="carousel-slides" style="display: flex; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); flex-grow: 1; width: {{ all_contests|length * 100 }}%;">
+                                {% for contest, type in all_contests %}
+                                    <div class="carousel-slide" style="width: {{ 100 / all_contests|length }}%; flex-shrink: 0; padding: var(--spacing-xl); box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+                                        
+                                        <div style="flex: 1;">
+                                            <div class="flex-row-center" style="margin-bottom: var(--spacing-md); gap: var(--spacing-sm);">
+                                                <div style="width: 40px; height: 40px; border-radius: var(--border-radius-lg); background-color: var(--color-secondary-container); display: flex; align-items: center; justify-content: center;">
+                                                    <span class="material-symbols-outlined" style="color: var(--color-primary); font-size: 24px;">emoji_events</span>
+                                                </div>
+                                                <span style="font-family: var(--font-label); font-weight: 700; font-size: 11px; color: var(--color-primary); letter-spacing: 0.05em; text-transform: uppercase;">
+                                                    {% if type == 'live' %}Active Sprint{% else %}Upcoming Sprint{% endif %}
+                                                </span>
+                                            </div>
+
+                                            <h2 style="font-size: 26px; margin-bottom: var(--spacing-xs);">{{ contest.title }}</h2>
+                                            <p class="text-muted" style="margin-bottom: var(--spacing-md);">{{ contest.description }}</p>
+                                            
+                                            <div class="flex-row-center" style="color: var(--color-error); font-family: var(--font-label); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; margin-bottom: var(--spacing-sm);">
+                                                <span style="width: 8px; height: 8px; background-color: var(--color-error); border-radius: 50%; display: inline-block; margin-right: 6px;"></span>
+                                                {% if type == 'upcoming' and contest.start_time and now_epoch >= (contest.start_time - 30 * 60) %}
+                                                    REGISTRATIONS CLOSED
+                                                {% elif type == 'live' %}
+                                                    LIVE NOW
+                                                {% else %}
+                                                    REGISTRATIONS OPEN
+                                                {% endif %}
+                                            </div>
+
+                                            {% if contest.registered_candidates %}
+                                                <div style="margin-top: var(--spacing-sm); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: var(--spacing-md);">
+                                                    <span class="text-muted" style="font-size: 11px; font-weight: 600;">Registered ({{ contest.registered_candidates|length }}):</span>
+                                                    {% for candidate in contest.registered_candidates[:5] %}
+                                                        <a href="/profile/{{ candidate.uid }}" class="badge hover-primary" style="background-color: var(--color-surface-container-high); color: var(--color-on-surface); font-size: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; text-decoration: none;">
+                                                            {% if candidate.avatar_url %}
+                                                                <img src="{{ candidate.avatar_url }}" style="width: 12px; height: 12px; border-radius: 50%;" alt="">
+                                                            {% endif %}
+                                                            {{ candidate.name }}
+                                                        </a>
+                                                    {% endfor %}
+                                                    {% if contest.registered_candidates|length > 5 %}
+                                                        <span class="text-muted" style="font-size: 10px;">+{{ contest.registered_candidates|length - 5 }} more</span>
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div style="display: flex; gap: var(--spacing-md); width: 100%; justify-content: flex-start; align-items: center; margin-top: var(--spacing-md);">
+                                            {% if user %}
+                                                {% if contest.id in user.registered_contests %}
+                                                    {% if type == 'upcoming' %}
+                                                        <button class="btn btn-secondary" disabled style="cursor: default;">Already Registered</button>
+                                                    {% else %}
+                                                        <a href="/contests/live/{{ contest.id }}" class="btn btn-primary">Enter Live Contest</a>
+                                                    {% endif %}
+                                                {% else %}
+                                                    {% if type == 'upcoming' and contest.start_time and now_epoch >= (contest.start_time - 30 * 60) %}
+                                                        <div style="display: flex; flex-direction: column; gap: var(--spacing-xs);">
+                                                            <button class="btn btn-secondary" disabled style="cursor: not-allowed; opacity: 0.6;">Registrations Closed</button>
+                                                            <span class="text-muted" style="font-size: 11px;">Closes 30m before start time.</span>
+                                                        </div>
+                                                    {% else %}
+                                                        <a href="/contests/register/{{ contest.id }}" class="btn btn-primary">Register Now</a>
+                                                    {% endif %}
+                                                {% endif %}
+                                            {% else %}
+                                                <button onclick="document.getElementById('btn-login-container').querySelector('iframe')?.contentWindow || document.getElementById('btn-login-container').click()" class="btn btn-primary">Sign In to Register</button>
+                                            {% endif %}
+                                            <button onclick="document.getElementById('rules-modal').style.display = 'flex'" class="btn btn-secondary">View Rules</button>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Navigation Dots inside card bottom -->
+                        {% if all_contests|length > 1 %}
+                            <div class="carousel-dots" style="display: flex; justify-content: center; gap: 6px; padding: var(--spacing-md) 0; background: transparent; z-index: 5; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);">
+                                {% for contest, type in all_contests %}
+                                    <span class="carousel-dot {% if loop.first %}active{% endif %}" onclick="setSlide({{ loop.index0 }})" style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--color-outline-variant); cursor: pointer; transition: all 0.3s;"></span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <!-- Alternative Text when no active/live/upcoming contests exist -->
+                        <div style="padding: var(--spacing-xl); text-align: center; background-color: var(--color-surface-container-low); border: 1px dashed var(--color-outline-variant); border-radius: var(--border-radius-xl); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-sm); justify-content: center; flex-grow: 1;">
+                            <span class="material-symbols-outlined text-muted" style="font-size: 48px;">hourglass_empty</span>
+                            <p style="font-size: 16px; font-weight: 600; margin: 0; color: var(--color-on-surface-variant);">We will come with new contests soon. Thanks for waiting!</p>
+                            <p class="text-muted" style="font-size: 13px; margin: 0;">Keep practicing on the roadmap tasks to prepare for the upcoming sprints.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Secondary Bento Cards -->
+            <div class="bento-grid-2">
+                <!-- Roadmap Card -->
+                <div class="card">
+                    <div style="width: 40px; height: 40px; border-radius: var(--border-radius-lg); background-color: var(--color-secondary-container); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md);">
+                        <span class="material-symbols-outlined" style="color: var(--color-on-secondary-container); font-size: 24px;">map</span>
+                    </div>
+                    <h3 style="font-size: 18px; margin-bottom: var(--spacing-xs);">View Syllabus Curriculum</h3>
+                    <p class="text-muted" style="font-size: 14px; margin-bottom: var(--spacing-lg);">The complete 100-day structured path from basic variables and arrays to dynamic programming.</p>
+                    <a href="/roadmap" class="btn btn-secondary" style="width: fit-content;">Explore Path <span class="material-symbols-outlined" style="font-size: 16px; margin-left: 4px;">arrow_forward</span></a>
+                </div>
+                
+                <!-- Today's Tasks Card -->
+                <div class="card">
+                    <div style="width: 40px; height: 40px; border-radius: var(--border-radius-lg); background-color: var(--color-tertiary-fixed); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md);">
+                        <span class="material-symbols-outlined" style="color: var(--color-tertiary); font-size: 24px;">bolt</span>
+                    </div>
+                    <h3 style="font-size: 18px; margin-bottom: var(--spacing-xs);">Today's Practice Sprint</h3>
+                    <p class="text-muted" style="font-size: 14px; margin-bottom: var(--spacing-lg);">Master dynamic programming loops and recursion. Submit codes to unlock points.</p>
+                    <a href="/roadmap" class="btn btn-primary" style="width: fit-content; text-align: center;">Start Practicing</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Success Tracker Visual -->
+    <section class="card" style="background-color: var(--color-surface-container-low); border: none;">
+        <div style="display: flex; flex-direction: column; gap: var(--spacing-lg);">
+            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: var(--spacing-md);">
+                <div>
+                    <h2 style="font-size: 24px; margin-bottom: var(--spacing-xs);">Syllabus Progression Standing</h2>
+                    <p class="text-muted" style="font-size: 14px;">Real-time practicing analytics for current students.</p>
+                </div>
+                
+                <div style="display: flex; gap: var(--spacing-lg); align-items: center;">
+                    <div style="text-align: center;">
+                        <div style="font-size: 32px; font-weight: 700; color: var(--color-primary);">
+                            {{ syllabus_progress }}%
+                        </div>
+                        <div style="font-family: var(--font-label); font-size: 10px; font-weight: 700; color: var(--color-outline);">PROGRESS</div>
+                    </div>
+                    <div style="width: 1px; height: 36px; background-color: var(--color-outline-variant);"></div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 32px; font-weight: 700; color: var(--color-on-surface);">
+                            {% if user %}
+                                {{ user.points }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </div>
+                        <div style="font-family: var(--font-label); font-size: 10px; font-weight: 700; color: var(--color-outline);">TOTAL POINTS</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: var(--spacing-xs);">
+                <div style="height: 6px; width: 100%; background-color: var(--color-outline-variant); border-radius: 999px; overflow: hidden;">
+                    <div style="height: 100%; background-color: var(--color-primary); width: {{ syllabus_progress }}%;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-family: var(--font-label); font-size: 10px; font-weight: 700; color: var(--color-outline);">
+                    <span>WEEK 1</span>
+                    <span>WEEK 2</span>
+                    <span>WEEK 3</span>
+                    <span>WEEK 4</span>
+                    <span>WEEK 5</span>
+                    <span>WEEK 6</span>
+                    <span>WEEK 7</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contest Rules Modal overlay -->
+    <div id="rules-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(8px); z-index: 10000; justify-content: center; align-items: center;" onclick="if(event.target === this) this.style.display = 'none'">
+        <div class="card" style="max-width: 600px; width: 90%; padding: var(--spacing-xl); background-color: var(--color-surface); position: relative; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-xl); border: 1px solid var(--color-outline-variant);">
+            <button style="position: absolute; top: var(--spacing-md); right: var(--spacing-md); background: none; border: none; color: var(--color-outline); cursor: pointer; display: flex;" onclick="document.getElementById('rules-modal').style.display = 'none';">
+                <span class="material-symbols-outlined" style="font-size: 24px;">close</span>
+            </button>
+            <h3 style="font-size: 22px; margin-bottom: var(--spacing-md); display: flex; align-items: center; gap: var(--spacing-sm); font-family: var(--font-label); text-transform: uppercase;">
+                <span class="material-symbols-outlined text-primary" style="font-size: 26px;">gavel</span> Contest Rules
+            </h3>
+            <div style="font-size: 14px; line-height: 1.6; display: flex; flex-direction: column; gap: var(--spacing-md); color: var(--color-on-surface);">
+                <p>Welcome to <strong>DSA Sprint JMI</strong>! Please read the rules below before starting:</p>
+                <ol style="padding-left: var(--spacing-lg); display: flex; flex-direction: column; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm);">
+                    <li><strong>Time Limit:</strong> Each active sprint runs for exactly <strong>120 minutes</strong>.</li>
+                    <li><strong>Languages:</strong> Solutions can be submitted in <strong>C++</strong>, <strong>Java</strong>, or <strong>Python 3</strong>.</li>
+                    <li><strong>Scoring Model:</strong> Points are based on test cases passed. Code efficiency and correctness yield maximum score.</li>
+                    <li><strong>Fair Play:</strong> Code sharing or plagiarism during live sprints is strictly prohibited and results in immediate disqualification.</li>
+                    <li><strong>Practice Archives:</strong> You can attempt past contest questions for practice anytime to boost your global ranking points.</li>
+                </ol>
+                <p style="font-weight: 600; color: var(--color-primary);">Good luck, competitor! Let's code.</p>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: var(--spacing-lg); border-top: 1px solid var(--color-outline-variant); padding-top: var(--spacing-md);">
+                <button class="btn btn-primary" onclick="document.getElementById('rules-modal').style.display = 'none'">Got it</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Pulse animation for Live badge */
+    @keyframes pulse {
+        0% { opacity: 0.3; transform: scale(0.9); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { opacity: 0.3; transform: scale(0.9); }
+    }
+    
+    /* Carousel Dot styling */
+    .carousel-dot.active {
+        background-color: var(--color-primary) !important;
+        transform: scale(1.3);
+    }
+    .carousel-control:hover {
+        background: var(--color-surface-container-low) !important;
+        border-color: var(--color-primary) !important;
+        color: var(--color-primary) !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentSlideIndex = 0;
+    const slidesContainer = document.querySelector('.carousel-slides');
+    const dots = document.querySelectorAll('.carousel-dot');
+    const totalSlides = document.querySelectorAll('.carousel-slide').length;
+
+    function updateCarousel() {
+        if (!slidesContainer || totalSlides === 0) return;
+        const percentage = -(currentSlideIndex * (100 / totalSlides));
+        slidesContainer.style.transform = `translateX(${percentage}%)`;
+        
+        dots.forEach((dot, index) => {
+            if (index === currentSlideIndex) {
+                dot.classList.add('active');
+            } else {
+                dot.classList.remove('active');
+            }
+        });
+    }
+
+    function moveSlide(direction) {
+        if (totalSlides <= 1) return;
+        currentSlideIndex = (currentSlideIndex + direction + totalSlides) % totalSlides;
+        updateCarousel();
+    }
+
+    function setSlide(index) {
+        currentSlideIndex = index;
+        updateCarousel();
+    }
+    
+    // Auto-rotation every 7 seconds
+    if (totalSlides > 1) {
+        setInterval(() => {
+            moveSlide(1);
+        }, 7000);
+    }
+</script>
+{% endblock %}
+
+

@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Live: {{ contest.title }} - DSA Sprint JMI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .live-dashboard {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--spacing-xl);
+    }
+    @media (min-width: 992px) {
+        .live-dashboard {
+            grid-template-columns: 2fr 1fr;
+        }
+    }
+    .problem-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: var(--spacing-md);
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--border-radius-lg);
+        margin-bottom: var(--spacing-md);
+        transition: border-color 0.2s ease;
+    }
+    .problem-row:hover {
+        border-color: var(--color-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    
+    <!-- Header banner -->
+    <div style="display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--spacing-md); margin-bottom: var(--spacing-2xl); border-bottom: 1px solid var(--color-outline-variant); padding-bottom: var(--spacing-lg);">
+        <div>
+            <span class="badge badge-danger" style="margin-bottom: var(--spacing-xs); text-transform: uppercase; letter-spacing: 0.05em;">LIVE SPRINT ACTIVE</span>
+            <h1 style="font-size: 28px; margin-top: 4px;">{{ contest.title }}</h1>
+            <p class="text-muted" style="font-size: 14px;">Academic competitive practicing space hosted by Coding Council.</p>
+        </div>
+        
+        <!-- Timer widget -->
+        <div class="flex-row-center" style="background-color: var(--color-secondary-container); color: var(--color-on-secondary-container); padding: var(--spacing-sm) var(--spacing-lg); border-radius: var(--border-radius-lg); font-weight: 700;">
+            <span class="material-symbols-outlined" style="font-size: 20px;">timer</span>
+            <span id="live-timer" style="font-family: var(--font-mono); font-size: 16px;">02:00:00</span>
+        </div>
+    </div>
+
+    <!-- Main Live Dashboard grid -->
+    <div class="live-dashboard">
+        
+        <!-- Left Column: Problems Sheet -->
+        <div>
+            <h3 style="font-size: 18px; margin-bottom: var(--spacing-md); font-family: var(--font-label); text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-outline);">
+                Sprint Questions
+            </h3>
+            
+            <div style="display: flex; flex-direction: column;">
+                {% if contest.problems_detailed %}
+                    {% for p in contest.problems_detailed %}
+                        <div class="problem-row">
+                            <div>
+                                <h4 style="font-size: 16px; margin-bottom: 2px;">{{ p.title }}</h4>
+                                <div style="display: flex; gap: var(--spacing-sm); align-items: center;">
+                                    <span class="badge {% if p.difficulty == 'Beginner' %}badge-success{% elif p.difficulty == 'Intermediate' %}badge-warning{% else %}badge-danger{% endif %}">
+                                        {{ p.difficulty }}
+                                    </span>
+                                    <span class="text-muted" style="font-size: 12px;">Points: {{ p.maxScore }}</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                {% set user_solve = user.solved_problems.get(p.id) %}
+                                {% if user_solve and user_solve.status == 'Accepted' %}
+                                    <a href="/contests/live/{{ contest.id }}/problem/{{ p.id }}" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-color: var(--color-primary); color: var(--color-primary);">
+                                        Solved <span class="material-symbols-outlined" style="font-size: 16px; margin-left: 4px;">check</span>
+                                    </a>
+                                {% else %}
+                                    <a href="/contests/live/{{ contest.id }}/problem/{{ p.id }}" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px;">Solve Problem</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No problems assigned for this sprint.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Right Column: Sidebar Stats -->
+        <div style="display: flex; flex-direction: column; gap: var(--spacing-lg);">
+            <!-- Live Standings Card -->
+            <div class="card" style="padding: var(--spacing-lg);">
+                <h3 style="font-size: 16px; margin-bottom: var(--spacing-md); font-family: var(--font-label); text-transform: uppercase;">Your Standing</h3>
+                <div style="display: flex; flex-direction: column; gap: var(--spacing-sm);">
+                    <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                        <span class="text-muted">Solved:</span>
+                        <strong style="color: var(--color-primary);">
+                            {% set solved = namespace(val=0) %}
+                            {% for p in contest.problems %}
+                                {% if user.solved_problems.get(p) and user.solved_problems[p].status == 'Accepted' %}
+                                    {% set solved.val = solved.val + 1 %}
+                                {% endif %}
+                            {% endfor %}
+                            {{ solved.val }} / {{ contest.problems|length }}
+                        </strong>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                        <span class="text-muted">Points Earned:</span>
+                        <strong>
+                            {% set points = namespace(val=0) %}
+                            {% for p in contest.problems %}
+                                {% if user.solved_problems.get(p) %}
+                                    {% set points.val = points.val + user.solved_problems[p].score %}
+                                {% endif %}
+                            {% endfor %}
+                            {{ points.val }} pts
+                        </strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Contest Card -->
+            <div class="card" style="padding: var(--spacing-lg); border-color: var(--color-outline-variant);">
+                <h3 style="font-size: 16px; margin-bottom: var(--spacing-xs); font-family: var(--font-label); text-transform: uppercase;">Submit Sprint</h3>
+                <p class="text-muted" style="font-size: 12px; margin-bottom: var(--spacing-md);">Ready to end? Submit early to finalize your standings score.</p>
+                <form id="submit-contest-form" action="/contests/submit/{{ contest.id }}" method="POST">
+                    <button type="button" onclick="document.getElementById('confirm-modal').style.display = 'flex';" class="btn btn-danger" style="width: 100%; font-size: 12px; padding: 10px;">
+                        Submit Contest Early
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div id="confirm-modal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); align-items: center; justify-content: center; z-index: 9999; padding: var(--spacing-md);">
+    <div class="card" style="max-width: 400px; width: 100%; padding: var(--spacing-lg); background-color: var(--color-surface); border: 1px solid var(--color-outline-variant);">
+        <h3 style="font-size: 18px; margin-bottom: var(--spacing-xs); text-transform: uppercase; font-family: var(--font-label);">Submit Contest Early</h3>
+        <p class="text-muted" style="font-size: 14px; margin-bottom: var(--spacing-lg);">Are you sure you want to submit the contest early? You won't be able to submit any more solutions.</p>
+        <div style="display: flex; gap: var(--spacing-md); justify-content: flex-end;">
+            <button type="button" onclick="document.getElementById('confirm-modal').style.display = 'none';" class="btn btn-secondary" style="font-size: 12px; padding: 8px 16px;">Cancel</button>
+            <button type="button" onclick="document.getElementById('submit-contest-form').submit();" class="btn btn-danger" style="font-size: 12px; padding: 8px 16px;">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Ticking Countdown Timer (dynamic backend sync)
+    let totalSeconds = {{ remaining_seconds }};
+    const timerSpan = document.getElementById('live-timer');
+    
+    function updateTimerDisplay() {
+        if (totalSeconds <= 0) {
+            clearInterval(interval);
+            timerSpan.textContent = "Contest Finished";
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+            return;
+        }
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        
+        timerSpan.textContent = 
+            `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+    
+    updateTimerDisplay();
+    const interval = setInterval(() => {
+        totalSeconds--;
+        updateTimerDisplay();
+    }, 1000);
+</script>
+{% endblock %}

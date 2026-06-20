@@ -1,0 +1,749 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ problem.title }} - DSA Sprint JMI{% endblock %}
+
+{% block body_class %}split-pane-body{% endblock %}
+
+{% block content %}
+<div class="workspace-container">
+    
+    <!-- LEFT PANEL: Problem description, examples, constraints -->
+    <section class="pane-left">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-md);">
+            {% if contest %}
+                {% if contest.status == 'past' %}
+                <a href="/contests/past/{{ contest.id }}" class="flex-row-center text-muted" style="font-family: var(--font-label); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                    <span class="material-symbols-outlined" style="font-size: 16px; margin-right: 4px;">arrow_back</span> BACK TO SPRINT
+                </a>
+                {% else %}
+                <a href="/contests/live/{{ contest.id }}" class="flex-row-center text-muted" style="font-family: var(--font-label); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                    <span class="material-symbols-outlined" style="font-size: 16px; margin-right: 4px;">arrow_back</span> BACK TO SPRINT
+                </a>
+                {% endif %}
+            {% else %}
+            <a href="/roadmap" class="flex-row-center text-muted" style="font-family: var(--font-label); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                <span class="material-symbols-outlined" style="font-size: 16px; margin-right: 4px;">arrow_back</span> BACK TO ROADMAP
+            </a>
+            {% endif %}
+            
+            <!-- Timer widget -->
+            {% if contest and contest.status != 'past' %}
+            <div class="flex-row-center" style="background-color: var(--color-secondary-container); color: var(--color-on-secondary-container); padding: 4px 12px; border-radius: var(--border-radius-lg); font-weight: 700; font-size: 12px; gap: 4px;">
+                <span class="material-symbols-outlined" style="font-size: 16px;">timer</span>
+                <span id="live-timer" style="font-family: var(--font-mono);">02:00:00</span>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-md);">
+            <h1 style="font-size: 24px;">{{ problem.title }}</h1>
+            <span class="badge {% if problem.difficulty == 'Beginner' %}badge-success{% elif problem.difficulty == 'Intermediate' %}badge-warning{% else %}badge-danger{% endif %}">
+                {{ problem.difficulty }}
+            </span>
+        </div>
+
+        <div id="raw-problem-description" style="display: none;">{{ problem.description }}</div>
+        <div class="text-muted" id="problem-description-rendered" style="font-size: 15px; line-height: 1.6; margin-bottom: var(--spacing-xl);">
+            <!-- Rendered via Marked.js -->
+        </div>
+
+        <!-- Examples section -->
+        <div style="margin-bottom: var(--spacing-xl);">
+            <h3 style="font-size: 16px; margin-bottom: var(--spacing-md);">Examples</h3>
+            
+            {% for tc in problem.sampleTestCases %}
+                <div style="background-color: var(--color-surface-container-low); padding: var(--spacing-md); border-radius: var(--border-radius-lg); border: 1px solid var(--color-outline-variant); margin-bottom: var(--spacing-sm);">
+                    <h4 style="font-family: var(--font-label); font-size: 11px; color: var(--color-on-surface-variant); text-transform: uppercase; margin-bottom: var(--spacing-xs);">
+                        Example {{ loop.index }}
+                    </h4>
+                    <div style="font-family: var(--font-mono); font-size: 13px;">
+                        <p><strong class="text-muted">Input:</strong></p>
+                        <pre style="background: #eef1f5; padding: 6px; border-radius: 4px; margin: 4px 0 8px 0; white-space: pre-wrap;">{{ tc.input }}</pre>
+                        <p><strong class="text-muted">Expected Output:</strong></p>
+                        <pre style="background: #eef1f5; padding: 6px; border-radius: 4px; margin: 4px 0 0 0; white-space: pre-wrap;">{{ tc.expectedOutput }}</pre>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Constraints section -->
+        <div style="margin-bottom: var(--spacing-xl);">
+            <h3 style="font-size: 16px; margin-bottom: var(--spacing-sm);">Constraints</h3>
+            <ul style="list-style-type: disc; padding-left: var(--spacing-lg); font-size: 14px; color: var(--color-on-surface-variant); display: flex; flex-direction: column; gap: 4px;">
+                {% for c in problem.constraints %}
+                    <li><code>{{ c }}</code></li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Expected Complexity section -->
+        {% if problem.expectedTimeComplexity or problem.expectedSpaceComplexity %}
+        <div>
+            <h3 style="font-size: 16px; margin-bottom: var(--spacing-sm);">Expected Complexity</h3>
+            <ul style="list-style-type: disc; padding-left: var(--spacing-lg); font-size: 14px; color: var(--color-on-surface-variant); display: flex; flex-direction: column; gap: 4px;">
+                {% if problem.expectedTimeComplexity %}
+                    <li>Time Complexity: <code>{{ problem.expectedTimeComplexity }}</code></li>
+                {% endif %}
+                {% if problem.expectedSpaceComplexity %}
+                    <li>Space Complexity: <code>{{ problem.expectedSpaceComplexity }}</code></li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Resizer handle divider -->
+    <div class="resizer" id="dragMe"></div>
+
+    <!-- RIGHT PANEL: Text editor and Console output -->
+    <section class="pane-right">
+        <!-- Editor Header options -->
+        <div class="editor-header">
+            <div class="flex-row-center" style="gap: var(--spacing-md);">
+                <div class="flex-row-center" style="gap: 4px;">
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: white;">code</span>
+                    <select id="select-language">
+                        <option value="Python 3">Python 3</option>
+                        <option value="C++">C++</option>
+                        <option value="Java">Java</option>
+                    </select>
+                </div>
+                <div style="width: 1px; height: 16px; background-color: #3e3e3e;"></div>
+                <div class="flex-row-center" style="gap: 4px;">
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: rgba(255,255,255,0.6);">palette</span>
+                    <select id="select-theme">
+                        <option value="dark">Dark Minimal</option>
+                        <option value="light">Solarized Light</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Shortcuts Help Info Icon -->
+            <div style="position: relative; display: flex; align-items: center; cursor: pointer; color: rgba(255,255,255,0.6);" class="tooltip-container" id="shortcuts-info">
+                <span class="material-symbols-outlined" style="font-size: 20px;">info</span>
+                <div class="tooltip-text" style="visibility: hidden; position: absolute; top: 30px; right: 0; background-color: #252526; color: white; border: 1px solid var(--color-outline-variant); padding: 12px; border-radius: var(--border-radius-lg); z-index: 1000; width: 220px; font-family: var(--font-body); font-size: 11px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); pointer-events: none; opacity: 0; transition: opacity 0.2s;">
+                    <div style="font-weight: 700; font-family: var(--font-label); font-size: 10px; text-transform: uppercase; color: var(--color-primary-container); margin-bottom: 8px;">Keyboard Shortcuts</div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px; align-items: center;"><span>Check errors:</span><kbd style="background: #3e3e42; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); color: white;">Ctrl + .</kbd></div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px; align-items: center;"><span>Run tests:</span><kbd style="background: #3e3e42; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); color: white;">Ctrl + '</kbd></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;"><span>Submit code:</span><kbd style="background: #3e3e42; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); color: white;">Ctrl + Enter</kbd></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monaco Editor container -->
+        <div class="editor-core-container" style="flex-grow: 1; position: relative;">
+            <div id="monaco-editor-container" style="position: absolute; inset: 0; width: 100%; height: 100%;"></div>
+        </div>
+
+        <!-- Horizontal Resizer divider -->
+        <div class="resizer-h" id="dragConsole"></div>
+
+        <!-- Console logs & Submissions bottom drawer -->
+        <div class="console-container">
+            <div class="console-tabs">
+                <button class="console-tab active" id="tab-testcases">Test Cases</button>
+                <button class="console-tab" id="tab-console">Console Output</button>
+            </div>
+            
+            <div class="console-body" id="console-output-body">
+                <!-- Sample Test cases content (Default) -->
+                <div id="testcases-panel">
+                    <div style="display: flex; gap: var(--spacing-sm); margin-bottom: var(--spacing-md);" id="case-buttons-container">
+                        {% for tc in problem.sampleTestCases %}
+                            <button class="btn btn-secondary case-toggle-btn {% if loop.first %}btn-primary{% endif %}" data-index="{{ loop.index0 }}" style="padding: 6px 12px; font-size: 11px;">
+                                Case {{ loop.index }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                    
+                    {% for tc in problem.sampleTestCases %}
+                        <div class="case-data-block {% if not loop.first %}hidden-element{% endif %}" id="case-data-{{ loop.index0 }}">
+                            <div class="console-input-block">
+                                <span class="console-label">Input</span>
+                                <div class="console-data-box" style="font-family: var(--font-mono); white-space: pre-wrap;">{{ tc.input }}</div>
+                            </div>
+                            <div class="console-input-block">
+                                <span class="console-label">Expected Output</span>
+                                <div class="console-data-box" style="font-family: var(--font-mono); color: #4ade80;">{{ tc.expectedOutput }}</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Run / Compile console content -->
+                <div id="console-panel" class="hidden-element" style="color: white; font-family: var(--font-mono);">
+                    <p style="color: rgba(255,255,255,0.4);">Console output results will display here after execution.</p>
+                </div>
+            </div>
+
+            <!-- Editor action drawer bar -->
+            <div class="console-action-bar">
+                <div style="color: rgba(255,255,255,0.6); font-size: 11px; font-family: var(--font-label); font-weight: 700; text-transform: uppercase; padding-left: 8px;">
+                    Console
+                </div>
+                
+                <div style="display: flex; gap: var(--spacing-md);">
+                    <button class="btn btn-secondary" style="color: white; background-color: #3e3e42; font-size: 11px; padding: 8px 16px;" id="btn-check-errors">Check for Errors</button>
+                    <button class="btn btn-secondary" style="color: white; background-color: #3e3e42; font-size: 11px; padding: 8px 16px;" id="btn-run-code">Run Tests</button>
+                    <button class="btn btn-primary" style="font-size: 11px; padding: 8px 16px;" id="btn-submit-code">Submit Code</button>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js"></script>
+<script>
+    // Embed starter code mapping from backend
+    const starterCodes = {
+        "C++": `{{ problem.starterCode.cpp|safe if problem.starterCode and problem.starterCode.cpp else "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write C++ code here\n    return 0;\n}" }}`,
+        "Java": `{{ problem.starterCode.java|safe if problem.starterCode and problem.starterCode.java else "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // Write Java code here\n    }\n}" }}`,
+        "Python 3": `{{ problem.starterCode.python|safe if problem.starterCode and problem.starterCode.python else "def main():\n    # Write Python code here\n    pass\n\nif __name__ == '__main__':\n    main()" }}`
+    };
+
+    const selectLanguage = document.getElementById('select-language');
+    const selectTheme = document.getElementById('select-theme');
+
+    let editor;
+
+    // Helper to parse compilation errors and show VS Code style red squigglies
+    function parseAndShowErrors(errorText, errorType) {
+        if (!editor) return;
+        // Clear previous markers
+        monaco.editor.setModelMarkers(editor.getModel(), "compiler", []);
+        if (!errorText) return;
+
+        let lineNum = null;
+        let colNum = 1;
+        let errorMsg = errorText;
+
+        const cppMatch = errorText.match(/(?:usercode\.cpp|main\.cpp):(\d+):(\d+):(?:\s*error:)?\s*(.*)/i);
+        const javaMatch = errorText.match(/(?:Main\.java|usercode\.java):(\d+):(?:\s*error:)?\s*(.*)/i);
+        const pyMatch = errorText.match(/(?:line\s+(\d+)|File\s+"[^"]+",\s*line\s*(\d+))/i);
+
+        if (cppMatch) {
+            lineNum = parseInt(cppMatch[1]);
+            colNum = parseInt(cppMatch[2]);
+            errorMsg = cppMatch[3] || "C++ compilation error";
+        } else if (javaMatch) {
+            lineNum = parseInt(javaMatch[1]);
+            errorMsg = javaMatch[2] || "Java compilation error";
+        } else if (pyMatch) {
+            lineNum = parseInt(pyMatch[1] || pyMatch[2]);
+            const lines = errorText.trim().split('\n');
+            errorMsg = lines[lines.length - 1] || "Python syntax error";
+        }
+
+        if (lineNum) {
+            const marker = {
+                severity: monaco.MarkerSeverity.Error,
+                message: `${errorType}: ${errorMsg}`,
+                startLineNumber: lineNum,
+                startColumn: colNum,
+                endLineNumber: lineNum,
+                endColumn: colNum + 50
+            };
+            monaco.editor.setModelMarkers(editor.getModel(), "compiler", [marker]);
+        }
+    }
+
+    // Load Monaco Editor
+    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs' } });
+    require(['vs/editor/editor.main'], function () {
+        const container = document.getElementById('monaco-editor-container');
+        
+        const monacoLangMap = {
+            "Python 3": "python",
+            "C++": "cpp",
+            "Java": "java"
+        };
+
+        editor = monaco.editor.create(container, {
+            value: starterCodes["Python 3"],
+            language: "python",
+            theme: "vs-dark",
+            automaticLayout: true,
+            fontSize: 14,
+            fontFamily: "var(--font-mono)",
+            minimap: { enabled: false },
+            lineNumbersMinChars: 3,
+            scrollBeyondLastLine: false,
+            padding: { top: 12, bottom: 12 }
+        });
+
+        // Clear compiler markers when the user edits the code
+        editor.onDidChangeModelContent(() => {
+            monaco.editor.setModelMarkers(editor.getModel(), "compiler", []);
+        });
+
+        // Initialize selectors
+        selectLanguage.value = "Python 3";
+        selectTheme.value = "dark";
+
+        // Language switch handler
+        selectLanguage.addEventListener('change', function() {
+            const currentLang = this.value;
+            const model = editor.getModel();
+            monaco.editor.setModelLanguage(model, monacoLangMap[currentLang] || "python");
+            editor.setValue(starterCodes[currentLang] || "");
+        });
+
+        // Theme switch handler
+        selectTheme.addEventListener('change', function() {
+            const theme = this.value === 'light' ? 'vs' : 'vs-dark';
+            monaco.editor.setTheme(theme);
+        });
+
+        // Keyboard shortcuts inside Monaco Editor
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Period, function () {
+            const btnCheck = document.getElementById('btn-check-errors');
+            if (btnCheck) btnCheck.click();
+        });
+
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.US_QUOTE, function () {
+            const btnRun = document.getElementById('btn-run-code');
+            if (btnRun) btnRun.click();
+        });
+
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () {
+            const btnSubmit = document.getElementById('btn-submit-code');
+            if (btnSubmit) btnSubmit.click();
+        });
+    });
+
+    // Global keyboard shortcuts (when focus is outside editor)
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === '.') {
+            e.preventDefault();
+            const btnCheck = document.getElementById('btn-check-errors');
+            if (btnCheck) btnCheck.click();
+        } else if (e.ctrlKey && e.key === "'") {
+            e.preventDefault();
+            const btnRun = document.getElementById('btn-run-code');
+            if (btnRun) btnRun.click();
+        } else if (e.ctrlKey && e.key === 'Enter') {
+            e.preventDefault();
+            const btnSubmit = document.getElementById('btn-submit-code');
+            if (btnSubmit) btnSubmit.click();
+        }
+    });
+
+    // Test cases Tab navigation toggling
+    const tabTestcases = document.getElementById('tab-testcases');
+    const tabConsole = document.getElementById('tab-console');
+    const testcasesPanel = document.getElementById('testcases-panel');
+    const consolePanel = document.getElementById('console-panel');
+
+    tabTestcases.addEventListener('click', () => {
+        tabTestcases.classList.add('active');
+        tabConsole.classList.remove('active');
+        testcasesPanel.classList.remove('hidden-element');
+        consolePanel.classList.add('hidden-element');
+    });
+
+    tabConsole.addEventListener('click', () => {
+        tabConsole.classList.add('active');
+        tabTestcases.classList.remove('active');
+        consolePanel.classList.remove('hidden-element');
+        testcasesPanel.classList.add('hidden-element');
+    });
+
+    // Case selection toggles
+    const caseButtons = document.querySelectorAll('.case-toggle-btn');
+    caseButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Remove active style from all case buttons
+            caseButtons.forEach(b => {
+                b.classList.remove('btn-primary');
+                b.classList.add('btn-secondary');
+            });
+            // Add active style to selected button
+            this.classList.add('btn-primary');
+            this.classList.remove('btn-secondary');
+
+            // Hide all case data blocks
+            document.querySelectorAll('.case-data-block').forEach(block => {
+                block.classList.add('hidden-element');
+            });
+            // Show selected data block
+            const idx = this.getAttribute('data-index');
+            document.getElementById(`case-data-${idx}`).classList.remove('hidden-element');
+        });
+    });
+
+    // Check syntax / lint errors handler
+    const btnCheck = document.getElementById('btn-check-errors');
+    btnCheck.addEventListener('click', async () => {
+        if (!editor) return;
+        tabConsole.click();
+        consolePanel.innerHTML = '<p style="color: #60a5fa;">Running compilation and syntax analysis on server...</p>';
+        
+        try {
+            const response = await fetch('/api/judge/check-syntax', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    code: editor.getValue(),
+                    language: selectLanguage.value
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) {
+                consolePanel.innerHTML = `<p style="color: #f87171;">Error: ${data.error}</p>`;
+                return;
+            }
+            
+            if (data.success) {
+                consolePanel.innerHTML = `<p style="color: #4ade80; font-weight: bold; font-size: 14px;">✓ ${data.message}</p>`;
+                monaco.editor.setModelMarkers(editor.getModel(), "compiler", []);
+            } else {
+                consolePanel.innerHTML = `
+                    <div style="border: 1px solid #f87171; border-radius: 8px; padding: 12px; background: #252526; color: #f87171;">
+                        <h4 style="margin-bottom: 8px; color: #f87171;">${data.error_type}:</h4>
+                        <pre style="background: #1e1e1e; padding: var(--spacing-sm); border-radius: var(--border-radius-lg); font-family: var(--font-mono); font-size: 13px; color: #f87171; white-space: pre-wrap; overflow-x: auto;">${data.message}</pre>
+                    </div>
+                `;
+                parseAndShowErrors(data.message, data.error_type);
+            }
+        } catch (err) {
+            consolePanel.innerHTML = `<p style="color: #f87171;">Connection error connecting to syntax checker bridge.</p>`;
+        }
+    });
+
+    // Run tests handler (calls Judge0 on sample inputs)
+    const btnRun = document.getElementById('btn-run-code');
+    btnRun.addEventListener('click', async () => {
+        if (!editor) return;
+        tabConsole.click();
+        consolePanel.innerHTML = '<p style="color: #60a5fa;">Compiling and running sample test cases on local Judge0 compiler...</p>';
+        
+        try {
+            const response = await fetch('/api/judge/run', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    code: editor.getValue(),
+                    language: selectLanguage.value,
+                    problemId: "{{ problem.id }}"
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) {
+                consolePanel.innerHTML = `<p style="color: #f87171;">Error: ${data.error}</p>`;
+                return;
+            }
+            
+            let outputHTML = '<h4 style="margin-bottom: 12px; color: white;">Sample Execution Summary:</h4>';
+            let hasCompilationError = false;
+            
+            data.results.forEach(res => {
+                const passedBadge = res.passed 
+                    ? '<span class="badge badge-success" style="margin-left: 8px;">PASSED</span>' 
+                    : '<span class="badge badge-danger" style="background:red;color:white;margin-left:8px;">FAILED</span>';
+                
+                if (res.status === 'Compilation Error' && !hasCompilationError) {
+                    hasCompilationError = true;
+                    parseAndShowErrors(res.stderr || res.actual, "Compilation Error");
+                }
+                
+                outputHTML += `
+                    <div style="border: 1px solid #3e3e3e; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #252526;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 8px;">
+                            <strong>Case ${res.caseNum}: ${res.status}</strong>
+                            ${passedBadge}
+                        </div>
+                        <div style="font-size: 12px; color: rgba(255,255,255,0.7); margin-bottom: 4px;">Time: ${res.time}</div>
+                        ${res.actual ? `<div style="font-size:12px; margin-bottom:4px;"><strong style="color:rgba(255,255,255,0.4)">Actual Output:</strong> <pre style="background:#1e1e1e; padding:4px; border-radius:4px; margin-top:2px;">${res.actual}</pre></div>` : ''}
+                        ${res.stderr ? `<div style="font-size:12px; color:#f87171;"><strong style="color:#f87171">Diagnostics:</strong> <pre style="background:#1e1e1e; padding:4px; border-radius:4px; margin-top:2px; color:#f87171; white-space:pre-wrap;">${res.stderr}</pre></div>` : ''}
+                    </div>
+                `;
+            });
+            consolePanel.innerHTML = outputHTML;
+            if (!hasCompilationError) {
+                monaco.editor.setModelMarkers(editor.getModel(), "compiler", []);
+            }
+        } catch (err) {
+            consolePanel.innerHTML = `<p style="color: #f87171;">Connection error connecting to Judge0 compilation bridge.</p>`;
+        }
+    });
+
+    // Submit code handler (calls Judge0 on all inputs, writes score to Firestore)
+    const btnSubmit = document.getElementById('btn-submit-code');
+    btnSubmit.addEventListener('click', async () => {
+        if (!editor) return;
+        tabConsole.click();
+        consolePanel.innerHTML = '<p style="color: #60a5fa;">Evaluating solution against all hidden test cases. Please wait...</p>';
+        
+        try {
+            const response = await fetch('/api/judge/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    code: editor.getValue(),
+                    language: selectLanguage.value,
+                    problemId: "{{ problem.id }}"
+                })
+            });
+            
+            if (response.status === 401) {
+                consolePanel.innerHTML = '<p style="color: #f87171;">Submission failed: You must be logged in to submit code and claim points. Please click Sign In in the navigation bar.</p>';
+                return;
+            }
+            
+            const data = await response.json();
+            if (data.error) {
+                consolePanel.innerHTML = `<p style="color: #f87171;">Submission Error: ${data.error}</p>`;
+                return;
+            }
+            
+            const statusColor = data.status === 'Accepted' ? '#4ade80' : '#f87171';
+            
+            let outputHTML = `
+                <div style="border: 2px solid ${statusColor}; border-radius: 8px; padding: 16px; background: #252526; text-align: center; margin-bottom: var(--spacing-md);">
+                    <h3 style="color: ${statusColor}; font-size: 20px; margin-bottom: 4px;">Submission Result: ${data.status}</h3>
+                    <p style="font-size: 16px; margin-bottom: 8px;"><strong>Score: ${data.score} / {{ problem.maxScore|default(100) }}</strong></p>
+                    <p class="text-muted" style="font-size: 13px; margin-bottom: 6px;">Passed ${data.passed} out of ${data.total} test cases.</p>
+                    ${data.runtime_penalty > 0 ? `<p style="color: #f87171; font-size: 11px; margin-bottom: 6px;">(Includes penalty of -${data.runtime_penalty} points for slow runtime)</p>` : ''}
+                    <div style="display: flex; justify-content: center; gap: var(--spacing-lg); font-size: 12px; margin-top: 8px; border-top: 1px solid #3e3e3e; padding-top: 8px;">
+                        <div><strong style="color: rgba(255,255,255,0.5);">Max Run Time:</strong> <span style="font-family: var(--font-mono); color: white;">${data.max_time_ms}ms</span></div>
+                        <div style="width: 1px; background-color: #3e3e3e;"></div>
+                        <div><strong style="color: rgba(255,255,255,0.5);">Max Memory:</strong> <span style="font-family: var(--font-mono); color: white;">${data.max_memory_kb} KB</span></div>
+                    </div>
+                </div>
+            `;
+            
+            if (data.status !== 'Accepted') {
+                outputHTML += '<h4 style="margin-bottom: 8px;">First Failed Case Details:</h4>';
+                const fail = data.results.find(r => !r.passed);
+                if (fail) {
+                    outputHTML += `
+                        <div style="border:1px solid #3e3e3e; border-radius:8px; padding:12px; background:#1e1e1e; font-size: 13px;">
+                            <p style="color:#f87171; margin-bottom: 4px;"><strong>Status: ${fail.status}</strong></p>
+                            ${fail.actual ? `<p style="margin-bottom: 4px;"><strong style="color:rgba(255,255,255,0.4)">Actual Output:</strong> <pre style="background:#252526; padding:4px; border-radius:4px; margin-top:2px;">${fail.actual}</pre></p>` : ''}
+                            ${fail.stderr ? `<p style="color:#f87171;"><strong style="color:#f87171">Stderr/Diagnostics:</strong> <pre style="background:#252526; padding:4px; border-radius:4px; margin-top:2px; color:#f87171; white-space:pre-wrap;">${fail.stderr}</pre></p>` : ''}
+                        </div>
+                    `;
+                    if (fail.status === 'Compilation Error' || fail.status.includes('Error')) {
+                        parseAndShowErrors(fail.stderr, fail.status);
+                    }
+                }
+            } else {
+                monaco.editor.setModelMarkers(editor.getModel(), "compiler", []);
+            }
+            
+            consolePanel.innerHTML = outputHTML;
+        } catch (err) {
+            consolePanel.innerHTML = `<p style="color: #f87171;">Connection error during submission process.</p>`;
+        }
+    });
+
+    // Panel Resizing Logic
+    const leftSide = document.querySelector('.pane-left');
+    const rightSide = document.querySelector('.pane-right');
+    const resizer = document.getElementById('dragMe');
+
+    let startX = 0;
+    let startLeftWidth = 0;
+
+    resizer.addEventListener('mousedown', function(e) {
+        startX = e.clientX;
+        startLeftWidth = leftSide.getBoundingClientRect().width;
+
+        document.addEventListener('mousemove', mouseMoveHandler);
+        document.addEventListener('mouseup', mouseUpHandler);
+        resizer.classList.add('resizing');
+        
+        // Prevent text selection during drag
+        document.body.style.userSelect = 'none';
+    });
+
+    function mouseMoveHandler(e) {
+        const dx = e.clientX - startX;
+        const containerWidth = resizer.parentNode.getBoundingClientRect().width;
+        
+        // Compute new widths
+        const newLeftWidthPx = startLeftWidth + dx;
+        const newLeftWidthPercent = (newLeftWidthPx / containerWidth) * 100;
+
+        // Constraints: Min 25%, Max 75%
+        if (newLeftWidthPercent > 25 && newLeftWidthPercent < 75) {
+            leftSide.style.width = `${newLeftWidthPercent}%`;
+            rightSide.style.width = `${100 - newLeftWidthPercent}%`;
+            if (editor) editor.layout(); // Refresh Monaco layout on resize
+        }
+    }
+
+    function mouseUpHandler() {
+        document.removeEventListener('mousemove', mouseMoveHandler);
+        document.removeEventListener('mouseup', mouseUpHandler);
+        resizer.classList.remove('resizing');
+        document.body.style.userSelect = '';
+    }
+
+    // Console Vertical Resizing Logic
+    const consoleContainer = document.querySelector('.console-container');
+    const resizerH = document.getElementById('dragConsole');
+
+    let startY = 0;
+    let startConsoleHeight = 0;
+
+    resizerH.addEventListener('mousedown', function(e) {
+        startY = e.clientY;
+        startConsoleHeight = consoleContainer.getBoundingClientRect().height;
+
+        document.addEventListener('mousemove', mouseMoveHHandler);
+        document.addEventListener('mouseup', mouseUpHHandler);
+        resizerH.classList.add('resizing');
+        document.body.style.userSelect = 'none';
+    });
+
+    function mouseMoveHHandler(e) {
+        const dx = e.clientY - startY;
+        const paneRightHeight = rightSide.getBoundingClientRect().height;
+        
+        // Dragging upwards decreases clientY, increasing the height
+        const newConsoleHeight = startConsoleHeight - dx;
+
+        // Constraints: Min 64px, Max 80% of total right pane height
+        if (newConsoleHeight > 64 && newConsoleHeight < paneRightHeight * 0.8) {
+            consoleContainer.style.height = `${newConsoleHeight}px`;
+            if (editor) editor.layout(); // Refresh Monaco layout on resize
+        }
+    }
+
+    function mouseUpHHandler() {
+        document.removeEventListener('mousemove', mouseMoveHHandler);
+        document.removeEventListener('mouseup', mouseUpHHandler);
+        resizerH.classList.remove('resizing');
+        document.body.style.userSelect = '';
+    }
+
+    // Render markdown description using Marked.js
+    const rawDesc = document.getElementById('raw-problem-description').textContent;
+    document.getElementById('problem-description-rendered').innerHTML = marked.parse(rawDesc);
+
+    // Ticking Countdown Timer (dynamic backend sync)
+    {% if contest and contest.status != 'past' %}
+    let totalSeconds = {{ remaining_seconds }};
+    const timerSpan = document.getElementById('live-timer');
+    
+    function updateTimerDisplay() {
+        if (!timerSpan) return;
+        if (totalSeconds <= 0) {
+            clearInterval(interval);
+            timerSpan.textContent = "Finished";
+            setTimeout(() => {
+                window.location.href = "/contests/live/{{ contest.id }}";
+            }, 1000);
+            return;
+        }
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        
+        timerSpan.textContent = 
+            `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+    
+    updateTimerDisplay();
+    const interval = setInterval(() => {
+        totalSeconds--;
+        updateTimerDisplay();
+    }, 1000);
+    {% endif %}
+</script>
+<style>
+    /* Utility class to hide element */
+    .hidden-element {
+        display: none !important;
+    }
+
+    /* Tooltip styles */
+    .tooltip-container {
+        position: relative;
+    }
+    .tooltip-container:hover .tooltip-text {
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+
+    /* Vertical Resizer divider */
+    .resizer {
+        background-color: var(--color-outline-variant);
+        cursor: col-resize;
+        width: 4px;
+        height: 100%;
+        position: relative;
+        z-index: 10;
+        transition: background-color 0.15s;
+    }
+
+    .resizer:hover, .resizer.resizing {
+        background-color: var(--color-primary);
+        width: 6px;
+    }
+
+    /* Horizontal Resizer divider */
+    .resizer-h {
+        background-color: #2d2d2d;
+        cursor: row-resize;
+        height: 4px;
+        width: 100%;
+        position: relative;
+        z-index: 10;
+        transition: background-color 0.15s;
+        border-top: 1px solid #3e3e3e;
+    }
+
+    .resizer-h:hover, .resizer-h.resizing {
+        background-color: var(--color-primary);
+        height: 6px;
+    }
+
+    /* Custom Blending Scrollbars */
+    .pane-left::-webkit-scrollbar {
+        width: 6px;
+    }
+    .pane-left::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .pane-left::-webkit-scrollbar-thumb {
+        background-color: var(--color-outline-variant);
+        border-radius: 3px;
+    }
+    .pane-left::-webkit-scrollbar-thumb:hover {
+        background-color: var(--color-outline);
+    }
+
+    .editor-textarea::-webkit-scrollbar,
+    .console-body::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .editor-textarea::-webkit-scrollbar-track,
+    .console-body::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .editor-textarea::-webkit-scrollbar-thumb,
+    .console-body::-webkit-scrollbar-thumb {
+        background-color: rgba(255, 255, 255, 0.15);
+        border-radius: 3px;
+    }
+    .editor-textarea::-webkit-scrollbar-thumb:hover,
+    .console-body::-webkit-scrollbar-thumb:hover {
+        background-color: rgba(255, 255, 255, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block footer %}
+<!-- Hide standard footer inside the workspace to allow 100% viewport height usage -->
+{% endblock %}

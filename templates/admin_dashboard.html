@@ -1,0 +1,415 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Control Panel - DSA Sprint JMI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .btn-action {
+        font-family: var(--font-label);
+        font-size: 10px;
+        padding: 6px 12px;
+        border-radius: var(--border-radius-lg);
+        text-transform: uppercase;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid transparent;
+        transition: all 0.2s ease;
+    }
+    .btn-action-live {
+        background-color: var(--color-error-container);
+        color: var(--color-on-error-container);
+    }
+    .btn-action-live:hover {
+        background-color: var(--color-error);
+        color: var(--color-on-error);
+    }
+    .btn-action-past {
+        background-color: var(--color-surface-container-high);
+        color: var(--color-on-surface-variant);
+        border-color: var(--color-outline-variant);
+    }
+    .btn-action-past:hover {
+        background-color: var(--color-on-surface-variant);
+        color: var(--color-surface);
+    }
+    .btn-action-upcoming {
+        background-color: var(--color-secondary-container);
+        color: var(--color-on-secondary-container);
+    }
+    .btn-action-upcoming:hover {
+        background-color: var(--color-secondary);
+        color: var(--color-on-secondary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    
+    <!-- Hero Header -->
+    <section style="margin-bottom: var(--spacing-xl); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--spacing-md);">
+        <div>
+            <h1 style="font-size: 32px; margin-bottom: var(--spacing-xs);">Admin Contest Panel</h1>
+            <p class="text-muted" style="font-size: 14px;">Mandddage competitive sprints, assign problem sets, and modify contest statuses.</p>
+        </div>
+        <div style="display: flex; gap: var(--spacing-sm);">
+            <a href="/admin/contests/new" class="btn btn-primary" style="font-size: 12px; padding: 10px 20px;">
+                <span class="material-symbols-outlined" style="font-size: 18px; margin-right: 4px;">add</span>
+                Create Contest
+            </a>
+        </div>
+    </section>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+          <div class="card" style="padding: var(--spacing-md); background-color: var(--color-primary-container); color: var(--color-on-primary-container); margin-bottom: var(--spacing-md); border: none;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="material-symbols-outlined">info</span>
+                  <span>{{ message }}</span>
+              </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Stats summary -->
+    <section class="card" style="margin-bottom: var(--spacing-xl); padding: var(--spacing-md) var(--spacing-lg); background-color: var(--color-surface-container-low); border: none; display: flex; gap: var(--spacing-xl); align-items: center;">
+        <div>
+            <span class="text-muted" style="font-size: 11px; font-family: var(--font-label); font-weight: 700; text-transform: uppercase;">Total Contests</span>
+            <div style="font-size: 24px; font-weight: 700; color: var(--color-primary);">{{ total_contests }}</div>
+        </div>
+        <div style="width: 1px; height: 32px; background-color: var(--color-outline-variant);"></div>
+        <div>
+            <span class="text-muted" style="font-size: 11px; font-family: var(--font-label); font-weight: 700; text-transform: uppercase;">Active Live Sprints</span>
+            <div style="font-size: 24px; font-weight: 700; color: var(--color-error);">{{ live|length }}</div>
+        </div>
+        <div style="width: 1px; height: 32px; background-color: var(--color-outline-variant);"></div>
+        <div>
+            <span class="text-muted" style="font-size: 11px; font-family: var(--font-label); font-weight: 700; text-transform: uppercase;">Upcoming Scheduled</span>
+            <div style="font-size: 24px; font-weight: 700; color: var(--color-secondary);">{{ upcoming|length }}</div>
+        </div>
+    </section>
+
+    <!-- Roadmap Settings Grid -->
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--spacing-xl); margin-bottom: var(--spacing-xl);">
+        
+        <!-- Active Settings Card -->
+        <div class="card" style="padding: var(--spacing-lg); display: flex; flex-direction: column; gap: var(--spacing-md); border-color: var(--color-outline-variant);">
+            <div class="flex-row-center" style="gap: var(--spacing-xs); margin-bottom: 2px;">
+                <span class="material-symbols-outlined text-primary">settings_applications</span>
+                <h3 style="font-size: 18px; margin: 0;">Roadmap Settings</h3>
+            </div>
+            <p class="text-muted" style="font-size: 13px; margin: 0;">Set the current active week and day visible to users. Weeks after the active week will remain hidden, and days within the active week after the active day will be locked.</p>
+            
+            <form method="POST" action="/admin/settings" style="display: flex; flex-direction: column; gap: var(--spacing-sm); margin-top: var(--spacing-xs);">
+                <div>
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Active Week Number</label>
+                    <input type="number" name="active_week" value="{{ settings.active_week|default('2') }}" min="1" max="50" required style="width: 100%; padding: 8px 12px; border-radius: var(--border-radius-md); border: 1px solid var(--color-outline-variant); background: var(--color-surface-container-low); color: var(--color-on-surface);">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Active Day Number</label>
+                    <input type="number" name="active_day" value="{{ settings.active_day|default('8') }}" min="1" max="365" required style="width: 100%; padding: 8px 12px; border-radius: var(--border-radius-md); border: 1px solid var(--color-outline-variant); background: var(--color-surface-container-low); color: var(--color-on-surface);">
+                </div>
+                <button type="submit" class="btn btn-primary" style="font-size: 11px; padding: 10px 16px; margin-top: var(--spacing-xs); width: fit-content;">Save Settings</button>
+            </form>
+        </div>
+        
+    </section>
+
+    <!-- Contests List -->
+    <section class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Contest ID</th>
+                    <th>Title</th>
+                    <th>Date</th>
+                    <th style="text-align: center;">Duration</th>
+                    <th style="text-align: center;">Status</th>
+                    <th style="text-align: center;">Problems Count</th>
+                    <th style="text-align: center;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Live Contests -->
+                {% if live %}
+                    {% for c in live %}
+                        <tr>
+                            <td style="font-family: var(--font-mono); font-weight: 700;">{{ c.id }}</td>
+                            <td>
+                                <div><strong>{{ c.title }}</strong></div>
+                                <div class="text-muted" style="font-size: 11px;">{{ c.description }}</div>
+                                {% if c.registered_candidates %}
+                                    <div style="margin-top: 6px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                                        <span class="text-muted" style="font-size: 11px; font-weight: 600;">Registered ({{ c.registered_candidates|length }}):</span>
+                                        {% for candidate in c.registered_candidates[:5] %}
+                                            <span class="badge" style="background-color: var(--color-surface-container-high); color: var(--color-on-surface); font-size: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px;">
+                                                {% if candidate.avatar_url %}
+                                                    <img src="{{ candidate.avatar_url }}" style="width: 12px; height: 12px; border-radius: 50%;" alt="">
+                                                {% endif %}
+                                                {{ candidate.name }}
+                                            </span>
+                                        {% endfor %}
+                                        {% if c.registered_candidates|length > 5 %}
+                                            <span class="text-muted" style="font-size: 10px;">+{{ c.registered_candidates|length - 5 }} more</span>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>{{ c.date }}</td>
+                            <td style="text-align: center; font-family: var(--font-mono);">{{ c.duration_minutes }} min</td>
+                            <td style="text-align: center;">
+                                <span class="badge badge-danger">Live</span>
+                            </td>
+                            <td style="text-align: center;">{{ c.problems|length }} problems</td>
+                            <td style="text-align: center;">
+                                <div style="display: flex; gap: var(--spacing-xs); justify-content: center; align-items: center;">
+                                    <a href="/admin/contest/{{ c.id }}/edit" class="btn-action" style="background-color: var(--color-primary-container); color: var(--color-on-primary-container); text-decoration: none;" title="Edit Contest">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">edit</span> Edit
+                                    </a>
+                                    <form method="POST" action="/admin/contest/{{ c.id }}/status" style="display: inline;">
+                                        <input type="hidden" name="status" value="upcoming">
+                                        <button type="submit" class="btn-action btn-action-upcoming" title="Set to Upcoming">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">schedule</span> Upcoming
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="/admin/contest/{{ c.id }}/status" style="display: inline;">
+                                        <input type="hidden" name="status" value="past">
+                                        <button type="submit" class="btn-action btn-action-past" title="Set to Past">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">history</span> Past
+                                        </button>
+                                    </form>
+                                    <button type="button" onclick="openDeleteModal('{{ c.id }}');" class="btn-action" style="background-color: var(--color-error-container); color: var(--color-error); border: none;" title="Delete Contest">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">delete</span> Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Upcoming Contests -->
+                {% if upcoming %}
+                    {% for c in upcoming %}
+                        <tr>
+                            <td style="font-family: var(--font-mono); font-weight: 700;">{{ c.id }}</td>
+                            <td>
+                                <div><strong>{{ c.title }}</strong></div>
+                                <div class="text-muted" style="font-size: 11px;">{{ c.description }}</div>
+                                {% if c.registered_candidates %}
+                                    <div style="margin-top: 6px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                                        <span class="text-muted" style="font-size: 11px; font-weight: 600;">Registered ({{ c.registered_candidates|length }}):</span>
+                                        {% for candidate in c.registered_candidates[:5] %}
+                                            <span class="badge" style="background-color: var(--color-surface-container-high); color: var(--color-on-surface); font-size: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px;">
+                                                {% if candidate.avatar_url %}
+                                                    <img src="{{ candidate.avatar_url }}" style="width: 12px; height: 12px; border-radius: 50%;" alt="">
+                                                {% endif %}
+                                                {{ candidate.name }}
+                                            </span>
+                                        {% endfor %}
+                                        {% if c.registered_candidates|length > 5 %}
+                                            <span class="text-muted" style="font-size: 10px;">+{{ c.registered_candidates|length - 5 }} more</span>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>{{ c.date }}</td>
+                            <td style="text-align: center; font-family: var(--font-mono);">{{ c.duration_minutes }} min</td>
+                            <td style="text-align: center;">
+                                <span class="badge badge-warning">Upcoming</span>
+                            </td>
+                            <td style="text-align: center;">{{ c.problems|length }} problems</td>
+                            <td style="text-align: center;">
+                                <div style="display: flex; gap: var(--spacing-xs); justify-content: center; align-items: center;">
+                                    <a href="/admin/contest/{{ c.id }}/edit" class="btn-action" style="background-color: var(--color-primary-container); color: var(--color-on-primary-container); text-decoration: none;" title="Edit Contest">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">edit</span> Edit
+                                    </a>
+                                    <form method="POST" action="/admin/contest/{{ c.id }}/status" style="display: inline;">
+                                        <input type="hidden" name="status" value="live">
+                                        <button type="submit" class="btn-action btn-action-live" title="Set to Live">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">play_arrow</span> Live
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="/admin/contest/{{ c.id }}/status" style="display: inline;">
+                                        <input type="hidden" name="status" value="past">
+                                        <button type="submit" class="btn-action btn-action-past" title="Set to Past">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">history</span> Past
+                                        </button>
+                                    </form>
+                                    <button type="button" onclick="openDeleteModal('{{ c.id }}');" class="btn-action" style="background-color: var(--color-error-container); color: var(--color-error); border: none;" title="Delete Contest">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">delete</span> Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Past Contests -->
+                {% if past %}
+                    {% for c in past %}
+                        <tr>
+                            <td style="font-family: var(--font-mono); font-weight: 700;">{{ c.id }}</td>
+                            <td>
+                                <div><strong>{{ c.title }}</strong></div>
+                                <div class="text-muted" style="font-size: 11px;">{{ c.description }}</div>
+                                {% if c.registered_candidates %}
+                                    <div style="margin-top: 6px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                                        <span class="text-muted" style="font-size: 11px; font-weight: 600;">Registered ({{ c.registered_candidates|length }}):</span>
+                                        {% for candidate in c.registered_candidates[:5] %}
+                                            <span class="badge" style="background-color: var(--color-surface-container-high); color: var(--color-on-surface); font-size: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px;">
+                                                {% if candidate.avatar_url %}
+                                                    <img src="{{ candidate.avatar_url }}" style="width: 12px; height: 12px; border-radius: 50%;" alt="">
+                                                {% endif %}
+                                                {{ candidate.name }}
+                                            </span>
+                                        {% endfor %}
+                                        {% if c.registered_candidates|length > 5 %}
+                                            <span class="text-muted" style="font-size: 10px;">+{{ c.registered_candidates|length - 5 }} more</span>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>{{ c.date }}</td>
+                            <td style="text-align: center; font-family: var(--font-mono);">{{ c.duration_minutes }} min</td>
+                            <td style="text-align: center;">
+                                <span class="badge badge-info">Past</span>
+                            </td>
+                            <td style="text-align: center;">{{ c.problems|length }} problems</td>
+                            <td style="text-align: center;">
+                                <div style="display: flex; gap: var(--spacing-xs); justify-content: center; align-items: center;">
+                                    <a href="/admin/contest/{{ c.id }}/edit" class="btn-action" style="background-color: var(--color-primary-container); color: var(--color-on-primary-container); text-decoration: none;" title="Edit Contest">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">edit</span> Edit
+                                    </a>
+                                    <form method="POST" action="/admin/contest/{{ c.id }}/status" style="display: inline;">
+                                        <input type="hidden" name="status" value="live">
+                                        <button type="submit" class="btn-action btn-action-live" title="Set to Live">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">play_arrow</span> Live
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="/admin/contest/{{ c.id }}/status" style="display: inline;">
+                                        <input type="hidden" name="status" value="upcoming">
+                                        <button type="submit" class="btn-action btn-action-upcoming" title="Set to Upcoming">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">schedule</span> Upcoming
+                                        </button>
+                                    </form>
+                                    <button type="button" onclick="openDeleteModal('{{ c.id }}');" class="btn-action" style="background-color: var(--color-error-container); color: var(--color-error); border: none;" title="Delete Contest">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">delete</span> Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endif %}
+
+                {% if not live and not upcoming and not past %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--color-outline); padding: var(--spacing-2xl);">
+                            No contests found. Click "Create Contest" to add one!
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Question Database -->
+    <section style="margin-top: var(--spacing-2xl); margin-bottom: var(--spacing-xl);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-md); flex-wrap: wrap; gap: var(--spacing-sm);">
+            <h2 style="font-size: 24px; margin: 0; display: flex; align-items: center; gap: var(--spacing-xs);">
+                <span class="material-symbols-outlined text-primary" style="font-size: 28px;">database</span> Question Database
+            </h2>
+            <span class="badge badge-info" style="font-size: 12px; padding: 6px 12px; background-color: var(--color-primary-container); color: var(--color-primary);">{{ problems|length }} Total Problems</span>
+        </div>
+        
+        <div class="table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Problem Title</th>
+                        <th style="text-align: center;">Difficulty</th>
+                        <th style="text-align: center;">Stage (Day)</th>
+                        <th style="text-align: center;">Max Score</th>
+                        <th style="text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if problems %}
+                        {% for p in problems %}
+                            <tr>
+                                <td style="font-family: var(--font-mono); font-size: 12px;">{{ p.id }}</td>
+                                <td>
+                                    <strong>{{ p.title }}</strong>
+                                    {% if p.url %}
+                                        <div style="margin-top: 2px;">
+                                            <a href="{{ p.url }}" target="_blank" rel="noopener noreferrer" style="font-size: 11px; color: var(--color-primary); display: inline-flex; align-items: center; gap: 2px; text-decoration: none;">
+                                                External Source <span class="material-symbols-outlined" style="font-size: 12px;">open_in_new</span>
+                                            </a>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td style="text-align: center;">
+                                    {% if p.difficulty == 'Easy' or p.difficulty == 'Beginner' %}
+                                        <span class="badge badge-success">Easy</span>
+                                    {% elif p.difficulty == 'Medium' or p.difficulty == 'Intermediate' %}
+                                        <span class="badge badge-warning">Medium</span>
+                                    {% else %}
+                                        <span class="badge badge-danger">Hard</span>
+                                    {% endif %}
+                                </td>
+                                <td style="text-align: center; font-family: var(--font-mono);">Day {{ p.stage }}</td>
+                                <td style="text-align: center; font-family: var(--font-mono); font-weight: 700;">{{ p.maxScore }} pts</td>
+                                <td style="text-align: center;">
+                                    <a href="/roadmap/problem/{{ p.id }}" target="_blank" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;">
+                                        Open Workspace <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--color-outline); padding: var(--spacing-2xl);">
+                                No problems found in the database.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<!-- Custom Confirmation Modal for Deletion -->
+<div id="delete-confirm-modal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); align-items: center; justify-content: center; z-index: 9999; padding: var(--spacing-md);">
+    <div class="card" style="max-width: 400px; width: 100%; padding: var(--spacing-lg); background-color: var(--color-surface); border: 1px solid var(--color-outline-variant);">
+        <h3 style="font-size: 18px; margin-bottom: var(--spacing-xs); text-transform: uppercase; font-family: var(--font-label); color: var(--color-error);">Delete Contest</h3>
+        <p class="text-muted" style="font-size: 14px; margin-bottom: var(--spacing-lg);">Are you sure you want to delete this contest? This action cannot be undone.</p>
+        <div style="display: flex; gap: var(--spacing-md); justify-content: flex-end;">
+            <button type="button" onclick="closeDeleteModal();" class="btn btn-secondary" style="font-size: 12px; padding: 8px 16px;">Cancel</button>
+            <form id="delete-contest-form" method="POST" action="" style="display: inline;">
+                <button type="submit" class="btn btn-danger" style="font-size: 12px; padding: 8px 16px;">Yes, Delete</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openDeleteModal(contestId) {
+        const form = document.getElementById('delete-contest-form');
+        form.action = '/admin/contest/' + contestId + '/delete';
+        document.getElementById('delete-confirm-modal').style.display = 'flex';
+    }
+    function closeDeleteModal() {
+        document.getElementById('delete-confirm-modal').style.display = 'none';
+    }
+</script>
+{% endblock %}

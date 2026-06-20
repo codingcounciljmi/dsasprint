@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block title %}Global Leaderboard - DSA Sprint JMI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .user-profile-link:hover div > div:first-child {
+        color: var(--color-primary);
+        transition: color 0.2s ease;
+    }
+    .user-profile-link {
+        cursor: pointer;
+    }
+    a.podium-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    a.podium-card:hover {
+        box-shadow: 0 4px 20px rgba(var(--color-primary-rgb, 0, 0, 0), 0.15);
+    }
+    a.podium-card:hover h3 {
+        color: var(--color-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    
+    <!-- Hero Header -->
+    <section style="margin-bottom: var(--spacing-2xl); text-align: center;">
+        <h1 style="font-size: 36px; margin-bottom: var(--spacing-xs);">Global Leaderboard</h1>
+        <p class="text-muted" style="max-width: 600px; margin: 0 auto; font-size: 15px;">Track the top-performing problem solvers in the Coding Council community. Practice regularly, maintain streaks, and climb the ranks.</p>
+    </section>
+
+    <!-- Top 3 Podium Standings -->
+    {% if rankings|length >= 3 %}
+    <section class="podium-container">
+        <!-- Rank 2 (Silver) -->
+        <a href="/profile/{{ rankings[1].uid }}" class="podium-card" style="text-decoration: none; color: inherit;">
+            <div class="podium-avatar-wrapper">
+                <img src="{{ rankings[1].avatar_url or 'https://lh3.googleusercontent.com/aida-public/AB6AXuCh4qqCirFTPp6CK46UfXqKtxqBmMrwu6_gVafNSW7LuwNPIZI5QssEa427uTd393_ygS9RfwYGE8CYzdCgBH-s10ypm64LwAcHUwApDArpSV6C6NAXvvz78WiWK6LH9rUB5tDLqOewpa-LTGq9rhTHNNJ43EC5kCWzzyGZW7yHqBLXHUSb_h-E3FjomvL9wdQxKIn9rWY6cbjY45FJeVUTWbNfrCHTxuXI9MXG40pSXFJ2jbyu5bi3C1pKsNKjTZE-ixKhnUgt3eQ' }}" alt="Silver Avatar" style="width: 80px; height: 80px; border-radius: 50%; border: 4px solid #C0C0C0;">
+                <span class="badge-rank silver-badge">2</span>
+            </div>
+            <div class="podium-stats">
+                <h3 style="font-size: 15px; margin-bottom: 2px;">{{ rankings[1].name }}</h3>
+                <p style="color: var(--color-primary); font-family: var(--font-mono); font-size: 13px; font-weight: 700;">{{ rankings[1].points }} Points</p>
+                <span class="badge badge-info" style="font-size: 9px; margin-top: 4px;">Silver Medalist</span>
+            </div>
+        </a>
+
+        <!-- Rank 1 (Gold) -->
+        <a href="/profile/{{ rankings[0].uid }}" class="podium-card podium-card-gold" style="transform: scale(1.08); text-decoration: none; color: inherit;">
+            <div class="podium-avatar-wrapper">
+                <span class="material-symbols-outlined" style="color: #FFD700; font-size: 32px; display: block; text-align: center; margin-bottom: 4px;">workspace_premium</span>
+                <img src="{{ rankings[0].avatar_url or 'https://lh3.googleusercontent.com/aida-public/AB6AXuARg_BarvardREYRDf-b2OLeK36Rv2DLPmGPqZtpaUYWtquufA0EiVIN5ugLsx4x_W409ul1Eq0bQrTt6IkB0acNOrV6tSKq62fgqz3hPtZW-liXylf7twpDn_gWxIerjpNVfC1ne2ul1ovg1QVrtFRvCfMMbgv3pkDGHjuYGrFg-VyUyDEWJDbuhz5vZ5f74Bh_fSZdVLJs5VifUtS90ZV4AE3RQAhBfGtdufyxDpC1Q2QEhwy7TLoMCCl4wciy6WEeY6XZE-jj8k' }}" alt="Gold Avatar" style="width: 96px; height: 96px; border-radius: 50%; border: 4px solid #FFD700;">
+                <span class="badge-rank gold-badge">1</span>
+            </div>
+            <div class="podium-stats">
+                <h3 style="font-size: 16px; margin-bottom: 2px; color: var(--color-primary);">{{ rankings[0].name }}</h3>
+                <p style="color: var(--color-primary); font-family: var(--font-mono); font-size: 14px; font-weight: 700;">{{ rankings[0].points }} Points</p>
+                <span class="badge badge-primary" style="font-size: 9px; background-color: var(--color-primary); color: white; margin-top: 4px;">Overall Champion</span>
+            </div>
+        </a>
+
+        <!-- Rank 3 (Bronze) -->
+        <a href="/profile/{{ rankings[2].uid }}" class="podium-card" style="text-decoration: none; color: inherit;">
+            <div class="podium-avatar-wrapper">
+                <img src="{{ rankings[2].avatar_url or 'https://lh3.googleusercontent.com/aida-public/AB6AXuBpEtsLh9z3FPFNxM_Xe5KGkMOnA26Ufo6p4i3JTgULsVsYc_OI-O19jZa2UaADo7u3rk1Mss-j8ltsaTLGpggr_q5tuAnAizsTYmXxuOmk9pnSpcNtDBl2TNnyPVhdiLFKTr-aPUdY3imWP5lJ7MLuyJuIncKxWEeIOOuEWCsehwE03Q6VJgwGP_s2H7yhtDNILobQQ58ztHT3qYtP8Gb26bfjgBsw_IXXZyhdtM0pO4-OXkXi74hzRJR2xfe0gis6IC3-Z7OF76c' }}" alt="Bronze Avatar" style="width: 80px; height: 80px; border-radius: 50%; border: 4px solid #CD7F32;">
+                <span class="badge-rank bronze-badge">3</span>
+            </div>
+            <div class="podium-stats">
+                <h3 style="font-size: 15px; margin-bottom: 2px;">{{ rankings[2].name }}</h3>
+                <p style="color: var(--color-primary); font-family: var(--font-mono); font-size: 13px; font-weight: 700;">{{ rankings[2].points }} Points</p>
+                <span class="badge badge-info" style="font-size: 9px; margin-top: 4px;">Bronze Medalist</span>
+            </div>
+        </a>
+    </section>
+    {% endif %}
+
+    <!-- Rankings Filters Form -->
+    <form method="GET" action="/leaderboard" class="filters-bar" id="filters-form">
+        <div class="filters-group">
+            <div class="filter-btn-group">
+                <a href="/leaderboard" class="filter-btn {% if not selected_course and not selected_branch %}active{% endif %}">Overall</a>
+            </div>
+            
+            <select class="select-dropdown" name="course" id="filter-course" onchange="updateFilterBranches(); document.getElementById('filters-form').submit();">
+                <option value="">All Courses</option>
+                <option value="btech" {% if selected_course == 'btech' %}selected{% endif %}>B.Tech</option>
+                <option value="diploma" {% if selected_course == 'diploma' %}selected{% endif %}>Diploma</option>
+                <option value="bsc" {% if selected_course == 'bsc' %}selected{% endif %}>B.Sc.</option>
+                <option value="mca" {% if selected_course == 'mca' %}selected{% endif %}>MCA</option>
+                <option value="mtech" {% if selected_course == 'mtech' %}selected{% endif %}>M.Tech</option>
+            </select>
+ 
+            <select class="select-dropdown" name="branch" id="filter-branch">
+                <option value="">All Branches</option>
+            </select>
+        </div>
+        
+        <div style="position: relative; width: 280px;">
+            <input class="input-text" type="text" name="search" id="filter-search" value="{{ search_query }}" placeholder="Find user..." style="padding-left: 36px; font-size: 13px; height: 36px;">
+            <span class="material-symbols-outlined" style="position: absolute; left: 10px; top: 8px; color: var(--color-outline);">search</span>
+        </div>
+    </form>
+
+    <!-- Rankings Standings Table -->
+    <section class="table-container">
+        <div style="overflow-x: auto;">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Rank</th>
+                        <th>User Profile</th>
+                        <th style="text-align: center;">Score</th>
+                        <th style="text-align: center;">Solved</th>
+                        <th style="text-align: right;">Streak</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if rankings %}
+                        {% for r in rankings %}
+                            <tr>
+                                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--color-on-surface-variant);">#{{ r.rank }}</td>
+                                <td>
+                                    <a href="/profile/{{ r.uid }}" class="flex-row-center user-profile-link" style="gap: var(--spacing-md); text-decoration: none; color: inherit;">
+                                        <img src="{{ r.avatar_url or 'https://lh3.googleusercontent.com/aida-public/AB6AXuAuT29DGh9mjaWcWGNwIQ-URlwDzpae4K1mUam3lzDhWtxFO7TVEyA6746-tS-QyUziCG5traMT217IgK0ZL6uctwZ1_-LUvOHbbtuuQXwQu7TK6zbQYzMoKC1aZWi7kO4F6hGKPLsEpetl1sONJ_JK_wxsV9dUMCjFOMbqTktFUGKLn1-v5AILwNovqeTBpsrsioeA0X5Btzge6CG5TIPUhu-MIO45YzBqmKN6N4wyVHJ-L5yIPXYaPY8g3MNREMW7rkuaXHhYwJk' }}" alt="User Avatar" class="avatar-img">
+                                        <div>
+                                            <div style="font-weight: 700;">{{ r.name }}</div>
+                                            <div class="text-muted" style="font-family: var(--font-mono); font-size: 11px;">{{ r.email }}</div>
+                                        </div>
+                                    </a>
+                                </td>
+                                <td style="text-align: center; font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">{{ r.points }}</td>
+                                <td style="text-align: center;">{{ r.solved_problems|length }}</td>
+                                <td style="text-align: right;">
+                                    <span class="badge badge-warning flex-row-center" style="width: fit-content; margin-left: auto; gap: 2px;">
+                                        <span class="material-symbols-outlined" style="font-size: 14px; font-variation-settings: 'FILL' 1;">local_fire_department</span>
+                                        {{ r.streak }} Days
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: var(--color-outline); padding: var(--spacing-2xl);">
+                                No users matching the filters were found.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Sticky Rank Banner -->
+    {% if user and user_stats %}
+    <section class="sticky-rank-banner">
+        <div class="flex-row-center" style="gap: var(--spacing-md);">
+            <img src="{{ user.avatar_url }}" alt="Your Avatar" class="avatar-img" style="width: 48px; height: 48px; border: 2px solid var(--color-primary);">
+            <div>
+                <h3 style="font-size: 16px; line-height: 1.2;">Your Current Standing</h3>
+                <p style="font-size: 12px; opacity: 0.8;">Solve problems to claim higher ranks!</p>
+            </div>
+        </div>
+        
+        <div class="rank-banner-stats">
+            <div style="text-align: center;">
+                <div style="font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--color-primary);">#{{ user_stats.rank }}</div>
+                <div style="font-family: var(--font-label); font-size: 9px; font-weight: 700; text-transform: uppercase; opacity: 0.7;">Rank</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--color-primary);">{{ user_stats.points }}</div>
+                <div style="font-family: var(--font-label); font-size: 9px; font-weight: 700; text-transform: uppercase; opacity: 0.7;">Points</div>
+            </div>
+            <a href="/contests" class="btn btn-primary" style="font-size: 10px; padding: 8px 16px;">Practice More</a>
+        </div>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const branchMapping = {
+        btech: [
+            { value: "computer", text: "Computer Engineering (CE)" },
+            { value: "ds", text: "CSE (Data Sciences)" },
+            { value: "electronics", text: "ECE" },
+            { value: "vlsi", text: "VLSI Design & Tech" },
+            { value: "electrical", text: "Electrical Engineering (EE)" },
+            { value: "eceg", text: "Electrical & Computer Eng" },
+            { value: "mechanical", text: "Mechanical Engineering (ME)" },
+            { value: "rai", text: "Robotics & AI (RAI)" },
+            { value: "civil", text: "Civil Engineering (CE)" },
+            { value: "others", text: "Others" }
+        ],
+        diploma: [
+            { value: "dip_computer", text: "Computer Engineering" },
+            { value: "dip_electronics", text: "Electronics & Comm" },
+            { value: "dip_electrical", text: "Electrical Engineering" },
+            { value: "dip_mechanical", text: "Mechanical Engineering" },
+            { value: "dip_civil", text: "Civil Engineering" },
+            { value: "others", text: "Others" }
+        ],
+        bsc: [
+            { value: "bsc_aeronautics", text: "Aeronautics" },
+            { value: "bsc_cs", text: "Computer Science" },
+            { value: "bsc_it", text: "Information Technology" },
+            { value: "bsc_electronics", text: "Electronics" },
+            { value: "others", text: "Others" }
+        ],
+        mca: [
+            { value: "mca_general", text: "Computer Applications (MCA)" },
+            { value: "others", text: "Others" }
+        ],
+        mtech: [
+            { value: "mtech_aiml", text: "Computer Engineering (AI & ML)" },
+            { value: "mtech_ds", text: "Data Science" },
+            { value: "mtech_electronics", text: "Electronics & Comm Specializations" },
+            { value: "mtech_electrical", text: "Electrical Specializations" },
+            { value: "mtech_mechanical", text: "Mechanical Specializations" },
+            { value: "others", text: "Others" }
+        ]
+    };
+
+    function updateFilterBranches() {
+        const courseSelect = document.getElementById('filter-course');
+        const branchSelect = document.getElementById('filter-branch');
+        const selectedCourse = courseSelect.value;
+        
+        branchSelect.innerHTML = '<option value="">All Branches</option>';
+        
+        if (branchMapping[selectedCourse]) {
+            branchMapping[selectedCourse].forEach(branch => {
+                const opt = document.createElement('option');
+                opt.value = branch.value;
+                opt.textContent = branch.text;
+                if (branch.value === "{{ selected_branch or '' }}") {
+                    opt.selected = true;
+                }
+                branchSelect.appendChild(opt);
+            });
+        }
+    }
+
+    // Call onload to keep selection in filters synced on reload
+    window.addEventListener('DOMContentLoaded', () => {
+        updateFilterBranches();
+    });
+
+    document.getElementById('filter-branch').addEventListener('change', () => {
+        document.getElementById('filters-form').submit();
+    });
+    
+    // Add debounce search input
+    let searchTimer;
+    document.getElementById('filter-search').addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            document.getElementById('filters-form').submit();
+        }, 500);
+    });
+</script>
+{% endblock %}

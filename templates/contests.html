@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block title %}Contests - DSA Sprint JMI{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    
+    <!-- Hero Header -->
+    <section style="margin-bottom: var(--spacing-md); max-width: 720px;">
+        <h1 style="font-size: 36px;">Competitive Contests</h1>
+    </section>
+
+    <!-- LIVE CONTESTS -->
+    <section style="margin-bottom: var(--spacing-2xl);">
+        <h3 style="font-size: 20px; margin-bottom: var(--spacing-md); border-bottom: 2px solid var(--color-primary); padding-bottom: var(--spacing-xs); display: inline-block;">
+            Live Contests
+        </h3>
+        
+        <div style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+            {% if live %}
+                {% for c in live %}
+                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--spacing-md); border-color: var(--color-primary); border-width: 2px;">
+                        <div>
+                            <div class="flex-row-center" style="color: var(--color-error); font-family: var(--font-label); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; margin-bottom: var(--spacing-xs);">
+                                <span style="width: 8px; height: 8px; background-color: var(--color-error); border-radius: 50%; display: inline-block;"></span>
+                                IN PROGRESS NOW
+                            </div>
+                            <h4 style="font-size: 22px; margin-bottom: 4px;">{{ c.title }}</h4>
+                            <p class="text-muted" style="margin-bottom: var(--spacing-sm);">{{ c.description }}</p>
+                            {% if c.registered_candidates %}
+                                <div style="margin-bottom: var(--spacing-md); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <span class="text-muted" style="font-size: 11px; font-weight: 600;">Registered ({{ c.registered_candidates|length }}):</span>
+                                    {% for candidate in c.registered_candidates[:5] %}
+                                        <a href="/profile/{{ candidate.uid }}" class="badge hover-primary" style="background-color: var(--color-surface-container-high); color: var(--color-on-surface); font-size: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; text-decoration: none;">
+                                            {% if candidate.avatar_url %}
+                                                <img src="{{ candidate.avatar_url }}" style="width: 12px; height: 12px; border-radius: 50%;" alt="">
+                                            {% endif %}
+                                            {{ candidate.name }}
+                                        </a>
+                                    {% endfor %}
+                                    {% if c.registered_candidates|length > 5 %}
+                                        <span class="text-muted" style="font-size: 10px;">+{{ c.registered_candidates|length - 5 }} more</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div>
+                            {% if user %}
+                                {% if c.id in user.registered_contests %}
+                                    <a href="/contests/live/{{ c.id }}" class="btn btn-primary">Enter Live Contest</a>
+                                {% else %}
+                                    <a href="/contests/register/{{ c.id }}" class="btn btn-primary">Register Now</a>
+                                {% endif %}
+                            {% else %}
+                                <button onclick="document.getElementById('btn-login').click()" class="btn btn-primary">Sign In to Register</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="card" style="text-align: center; padding: var(--spacing-2xl); color: var(--color-outline);">
+                    <span class="material-symbols-outlined" style="font-size: 48px; margin-bottom: var(--spacing-sm);">timer_off</span>
+                    <p style="font-size: 16px;">There are no active live contests right now. Check upcoming sprints below!</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- UPCOMING CONTESTS -->
+    <section style="margin-bottom: var(--spacing-2xl);">
+        <h3 style="font-size: 20px; margin-bottom: var(--spacing-md); border-bottom: 2px solid var(--color-outline); padding-bottom: var(--spacing-xs); display: inline-block;">
+            Upcoming Contests
+        </h3>
+        
+        <div style="display: grid; grid-template-columns: 1fr; gap: var(--spacing-lg);">
+            {% if upcoming %}
+                {% for c in upcoming %}
+                    <div class="card">
+                        <h4 style="font-size: 18px; margin-bottom: var(--spacing-xs);">{{ c.title }}</h4>
+                        <p class="text-muted" style="font-size: 14px; margin-bottom: var(--spacing-sm);">{{ c.description }}</p>
+                        {% if c.registered_candidates %}
+                            <div style="margin-bottom: var(--spacing-md); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                <span class="text-muted" style="font-size: 11px; font-weight: 600;">Registered ({{ c.registered_candidates|length }}):</span>
+                                {% for candidate in c.registered_candidates[:5] %}
+                                    <a href="/profile/{{ candidate.uid }}" class="badge hover-primary" style="background-color: var(--color-surface-container-high); color: var(--color-on-surface); font-size: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; text-decoration: none;">
+                                        {% if candidate.avatar_url %}
+                                            <img src="{{ candidate.avatar_url }}" style="width: 12px; height: 12px; border-radius: 50%;" alt="">
+                                        {% endif %}
+                                        {{ candidate.name }}
+                                    </a>
+                                {% endfor %}
+                                {% if c.registered_candidates|length > 5 %}
+                                    <span class="text-muted" style="font-size: 10px;">+{{ c.registered_candidates|length - 5 }} more</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        
+                        {% if user %}
+                            {% if c.id in user.registered_contests %}
+                                <button class="btn btn-secondary" disabled style="cursor: default;">Already Registered</button>
+                            {% else %}
+                                {# Check if registration is allowed (within 30 mins of start) #}
+                                {% set now = float_now %}
+                                {% set start_time = c.start_time %}
+                                {% if start_time and now_epoch >= (start_time - 30 * 60) %}
+                                    <div style="display: flex; flex-direction: column; gap: var(--spacing-xs);">
+                                        <button class="btn btn-secondary" disabled style="cursor: not-allowed; opacity: 0.6;">Registrations Closed</button>
+                                        <span class="text-muted" style="font-size: 11px;">Registrations close 30 minutes before the contest starts.</span>
+                                    </div>
+                                {% else %}
+                                    <a href="/contests/register/{{ c.id }}" class="btn btn-primary">Register</a>
+                                {% endif %}
+                            {% endif %}
+                        {% else %}
+                            <button onclick="document.getElementById('btn-login').click()" class="btn btn-primary">Sign In to Register</button>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="card" style="text-align: center; padding: var(--spacing-xl); color: var(--color-outline);">
+                    <p style="font-size: 14px;">No upcoming contests scheduled. Stay tuned!</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- PAST CONTESTS / ARCHIVES -->
+    <section>
+        <h3 style="font-size: 20px; margin-bottom: var(--spacing-md); border-bottom: 2px solid var(--color-outline-variant); padding-bottom: var(--spacing-xs); display: inline-block;">
+            Contest Archives
+        </h3>
+        
+        <div style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+            {% if past %}
+                {% for c in past %}
+                    <div class="card" style="display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-lg); background-color: var(--color-surface-container-low);">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: 4px;">
+                                <h4 style="font-size: 18px; margin: 0;">{{ c.title }}</h4>
+                                {% if user %}
+                                    {% if c.id in user.registered_contests %}
+                                        <span class="badge badge-success" style="font-size: 10px; padding: 2px 6px;">Participated</span>
+                                    {% else %}
+                                        <span class="badge" style="font-size: 10px; padding: 2px 6px; background-color: var(--color-outline-variant); color: var(--color-on-surface-variant);">Not Participated</span>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            <p class="text-muted" style="font-size: 13px; margin-bottom: 6px;">Completed on {{ c.date }}</p>
+                            {% if c.registered_candidates %}
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <span class="text-muted" style="font-size: 11px; font-weight: 600;">Participants ({{ c.registered_candidates|length }}):</span>
+                                    {% for candidate in c.registered_candidates[:5] %}
+                                        <a href="/profile/{{ candidate.uid }}" class="badge hover-primary" style="background-color: var(--color-surface-container-high); color: var(--color-on-surface); font-size: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; text-decoration: none;">
+                                            {% if candidate.avatar_url %}
+                                                <img src="{{ candidate.avatar_url }}" style="width: 12px; height: 12px; border-radius: 50%;" alt="">
+                                            {% endif %}
+                                            {{ candidate.name }}
+                                        </a>
+                                    {% endfor %}
+                                    {% if c.registered_candidates|length > 5 %}
+                                        <span class="text-muted" style="font-size: 10px;">+{{ c.registered_candidates|length - 5 }} more</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <a href="/contests/past/{{ c.id }}" class="btn btn-secondary" style="font-size: 12px;">View Questions</a>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">No past contests found.</p>
+            {% endif %}
+        </div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('contest') === 'finished') {
+            showToast("This contest has already finished. You can attempt its questions in the Sprint Archives!", "info");
+        } else if (urlParams.get('contest') === 'upcoming') {
+            showToast("This contest has not started yet. Stay tuned!", "warning");
+        } else if (urlParams.get('contest') === 'submitted') {
+            showToast("You have submitted this contest early. Standings will be finalized after the contest ends!", "success");
+        } else if (urlParams.get('registration') === 'closed') {
+            showToast("Registrations have closed. You can only register more than 30 minutes before the scheduled start time.", "warning");
+        }
+    });
+</script>
+{% endblock %}

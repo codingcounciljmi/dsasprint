@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Contest - Admin Panel - DSA Sprint JMI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .form-container {
+        max-width: 800px;
+        margin: 0 auto var(--spacing-2xl);
+    }
+    
+    .form-section {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .form-group {
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .form-label {
+        display: block;
+        font-family: var(--font-label);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--color-on-surface-variant);
+        margin-bottom: var(--spacing-xs);
+        letter-spacing: 0.05em;
+    }
+
+    .form-select {
+        width: 100%;
+        padding: 10px 14px;
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--border-radius-lg);
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+
+    .form-select:focus {
+        border-color: var(--color-primary);
+    }
+
+    .problem-select-box {
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--border-radius-lg);
+        max-height: 200px;
+        overflow-y: auto;
+        padding: var(--spacing-md);
+        background-color: var(--color-surface);
+    }
+
+    .problem-select-item {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        padding: var(--spacing-xs) 0;
+        border-bottom: 1px solid var(--color-surface-container);
+    }
+
+    .problem-select-item:last-child {
+        border-bottom: none;
+    }
+
+    .problem-select-item input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--color-primary);
+        cursor: pointer;
+    }
+
+    .problem-select-item label {
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--color-on-surface);
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .textarea-json {
+        width: 100%;
+        height: 200px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        padding: var(--spacing-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--border-radius-lg);
+        background-color: var(--color-surface-container-low);
+        color: var(--color-on-surface);
+        outline: none;
+        resize: vertical;
+        transition: border-color 0.2s ease;
+    }
+
+    .textarea-json:focus {
+        border-color: var(--color-primary);
+        background-color: var(--color-surface);
+    }
+
+    .error-banner {
+        background-color: var(--color-error-container);
+        color: var(--color-on-error-container);
+        border: 1px solid var(--color-error);
+        border-radius: var(--border-radius-lg);
+        padding: var(--spacing-sm) var(--spacing-md);
+        margin-bottom: var(--spacing-lg);
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+    <div class="form-container">
+        
+        <!-- Header -->
+        <section style="margin-bottom: var(--spacing-xl); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 style="font-size: 30px;">{% if is_edit %}Edit Sprint Contest{% else %}Create New Sprint Contest{% endif %}</h1>
+                <p class="text-muted" style="font-size: 14px;">{% if is_edit %}Modify contest parameters, select existing problems, or upload new problem questions.{% else %}Define contest parameters, select existing problems, or upload new problem questions.{% endif %}</p>
+            </div>
+            <a href="/admin" class="btn btn-secondary" style="font-size: 12px;">Cancel</a>
+        </section>
+
+        {% if error %}
+            <div class="error-banner">
+                <span class="material-symbols-outlined">error</span>
+                <span>{{ error }}</span>
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{% if is_edit %}/admin/contest/{{ contest.id }}/edit{% else %}/admin/contests/new{% endif %}" class="card" style="padding: var(--spacing-xl);">
+            
+            <div class="form-section">
+                <h3 style="font-size: 18px; margin-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-outline-variant); padding-bottom: 6px;">Contest Details</h3>
+                
+                <div class="grid-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--spacing-lg);">
+                    <div class="form-group">
+                        <label class="form-label" for="contest_id">Contest ID (Slug / Unique Key)*</label>
+                        <input class="input-text" id="contest_id" name="contest_id" type="text" placeholder="e.g. sprint-43" value="{{ form_data.contest_id if form_data else '' }}" {% if is_edit %}readonly style="background-color: var(--color-surface-container-low); cursor: not-allowed;"{% endif %} required>
+                        <span class="text-muted" style="font-size: 11px;">{% if is_edit %}Contest ID cannot be changed.{% else %}Must be unique. No spaces. Use dashes.{% endif %}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="title">Contest Title*</label>
+                        <input class="input-text" id="title" name="title" type="text" placeholder="e.g. Sprint #43: Advanced Graphs" value="{{ form_data.title if form_data else '' }}" required>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: var(--spacing-md);">
+                    <label class="form-label" for="description">Custom Description (Optional)</label>
+                    <input class="input-text" id="description" name="description" type="text" placeholder="e.g. Oct 24, 2026 • 120 Minutes • Graphs, Trees" value="{{ form_data.description if form_data else '' }}">
+                    <span class="text-muted" style="font-size: 11px;">Leaves empty to automatically build from Date and Duration.</span>
+                </div>
+
+                <div class="grid-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--spacing-lg); margin-top: var(--spacing-md);">
+                    <div class="form-group">
+                        <label class="form-label" for="date">Start Date & Time (Scheduled)*</label>
+                        <input class="input-text" id="date" name="date" type="datetime-local" value="{{ form_data.date if form_data else '' }}" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="duration_minutes">Duration (Minutes)*</label>
+                        <input class="input-text" id="duration_minutes" name="duration_minutes" type="number" placeholder="120" value="{{ form_data.duration_minutes if form_data else '120' }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="status">Status*</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="upcoming" {% if form_data and form_data.status == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                            <option value="live" {% if form_data and form_data.status == 'live' %}selected{% endif %}>Live</option>
+                            <option value="past" {% if form_data and form_data.status == 'past' %}selected{% endif %}>Past</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="linked_week">Linked Week (Optional)</label>
+                        <select class="form-select" id="linked_week" name="linked_week">
+                            <option value="" {% if not form_data or not form_data.linked_week %}selected{% endif %}>None</option>
+                            <option value="1" {% if form_data and form_data.linked_week == '1' %}selected{% endif %}>Week 1</option>
+                            <option value="2" {% if form_data and form_data.linked_week == '2' %}selected{% endif %}>Week 2</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 style="font-size: 18px; margin-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-outline-variant); padding-bottom: 6px;">Select Assigned Problems</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">Available Questions Database</label>
+                    <div class="problem-select-box">
+                        {% if problems %}
+                            {% for p in problems %}
+                                <div class="problem-select-item">
+                                    <input type="checkbox" id="prob-{{ p.id }}" name="problems" value="{{ p.id }}" {% if form_data and p.id in form_data.problems %}checked{% endif %}>
+                                    <label for="prob-{{ p.id }}">
+                                        <span><strong>{{ p.title }}</strong> ({{ p.id }})</span>
+                                        <span class="badge {% if p.difficulty == 'Beginner' %}badge-success{% elif p.difficulty == 'Intermediate' %}badge-warning{% else %}badge-danger{% endif %}">{{ p.difficulty }}</span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted" style="font-size: 13px;">No problems available in the database.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 style="font-size: 18px; margin-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-outline-variant); padding-bottom: 6px;">Add New Questions (JSON Format)</h3>
+                
+                <div class="form-group">
+                    <label class="form-label" for="problems_json">Pasted Questions JSON</label>
+                    <textarea class="textarea-json" id="problems_json" name="problems_json" placeholder='[
+  {
+    "id": "new-problem-1",
+    "stage": 1,
+    "difficulty": "Beginner",
+    "title": "Even or Odd Array Sum",
+    "description": "Given N integers, check if the sum is even or odd.",
+    "inputFormat": ["First line: N"],
+    "outputFormat": ["Print EVEN or ODD"],
+    "constraints": ["1 <= N <= 1000"],
+    "sampleTestCases": [{"input": "3\n1 2 3", "expectedOutput": "EVEN"}],
+    "hiddenTestCases": [{"input": "4\n1 1 1 1", "expectedOutput": "EVEN"}],
+    "maxScore": 100
+  }
+]'></textarea>
+                    <span class="text-muted" style="font-size: 11px;">Pasting a valid JSON object or array of objects will automatically parse and save the problems, and attach them to this contest.</span>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: var(--spacing-md); margin-top: var(--spacing-xl); border-top: 1px solid var(--color-outline-variant); padding-top: var(--spacing-lg);">
+                <a href="/admin" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Contest & Questions</button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}

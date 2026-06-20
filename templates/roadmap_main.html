@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Syllabus Roadmap - DSA Sprint JMI{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Custom lines connecting nodes for static visual */
+    .roadmap-timeline {
+        position: relative;
+        padding-left: 64px;
+    }
+
+    .roadmap-timeline::before {
+        content: "";
+        position: absolute;
+        left: 23px;
+        top: 24px;
+        bottom: 24px;
+        width: 2px;
+        background-color: var(--color-outline-variant);
+        z-index: 0;
+    }
+
+    .roadmap-node {
+        position: relative;
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .node-dot {
+        position: absolute;
+        left: -64px;
+        top: 4px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background-color: var(--color-surface-container-low);
+        border: 1px solid var(--color-outline-variant);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-heading);
+        font-weight: 700;
+        font-size: 18px;
+        z-index: 2;
+    }
+
+    .roadmap-node.active .node-dot {
+        background-color: var(--color-primary-container);
+        color: white;
+        border: none;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    .node-fade-out {
+        position: relative;
+        opacity: 0.65;
+        mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+        -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-width-container">
+
+    <!-- Hero Header -->
+    <section style="margin-bottom: var(--spacing-2xl);">
+        <h1 style="font-size: 36px; margin-bottom: var(--spacing-xs);">DSA Syllabus Roadmap</h1>
+        <p class="text-muted" style="font-size: 16px;">A structured 50-day path designed to build a strong foundation in
+            Data Structures and Algorithms. Follow the modules, practice the questions, and master DSA.</p>
+    </section>
+
+    <!-- Roadmap timeline nodes -->
+    <section class="roadmap-timeline">
+        {% for w in weeks %}
+
+        {% if w.status == 'active' %}
+        <!-- Active Week Card (Aurora Glass effect) -->
+        <div class="roadmap-node active">
+            <div class="node-dot">{{ w.num }}</div>
+            <div class="sazzad-card-active">
+                <div class="sazzad-aurora"></div>
+                <div class="sazzad-bg-active">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--spacing-sm); padding: var(--spacing-lg) var(--spacing-lg) 0 var(--spacing-lg);">
+                        <div>
+                            <h2 style="font-size: 20px; color: var(--color-primary); margin-bottom: 2px;">{{ w.title }}
+                            </h2>
+                            <p class="text-muted" style="font-size: 13px;">{{ w.desc }}</p>
+                        </div>
+                        <span class="badge badge-info">Active Week</span>
+                    </div>
+
+                    <ul
+                        style="list-style: none; padding: 0 var(--spacing-lg) var(--spacing-md) var(--spacing-lg); margin-bottom: var(--spacing-md); display: flex; flex-direction: column; gap: 6px;">
+                        {% for d in w.days %}
+                        <li class="flex-row-center" style="font-size: 14px; gap: 6px;">
+                            <span class="material-symbols-outlined"
+                                style="font-size: 18px; color: var(--color-primary);">
+                                {% if d.status == 'completed' %}
+                                check_circle
+                                {% elif d.status == 'active' %}
+                                play_circle
+                                {% else %}
+                                radio_button_unchecked
+                                {% endif %}
+                            </span>
+                            {{ d.title }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+                    <div style="padding: 0 var(--spacing-lg) var(--spacing-lg) var(--spacing-lg);">
+                        <a href="/roadmap/{{ w.num }}" class="btn btn-primary"
+                            style="font-size: 11px; padding: 6px 14px;">Practice Sprints</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% elif w.status == 'completed' %}
+        <!-- Completed Week Card -->
+        <div class="roadmap-node">
+            <div class="node-dot"
+                style="background-color: var(--color-surface-container-high); color: var(--color-on-surface);">{{ w.num
+                }}</div>
+            <div class="card" style="padding: var(--spacing-lg); border-color: var(--color-outline-variant);">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--spacing-sm);">
+                    <div>
+                        <h2 style="font-size: 20px; margin-bottom: 2px; color: var(--color-on-surface);">{{ w.title }}
+                        </h2>
+                        <p class="text-muted" style="font-size: 13px; margin-bottom: 0;">{{ w.desc }}</p>
+                    </div>
+                    <span class="badge badge-secondary"
+                        style="background-color: var(--color-surface-container-high); color: var(--color-on-surface);">Completed</span>
+                </div>
+                <ul
+                    style="list-style: none; padding-left: 0; margin-bottom: var(--spacing-md); display: flex; flex-direction: column; gap: 6px;">
+                    {% for d in w.days %}
+                    <li class="flex-row-center" style="font-size: 14px; gap: 6px;">
+                        <span class="material-symbols-outlined" style="font-size: 18px; color: var(--color-outline);">
+                            check_circle
+                        </span>
+                        {{ d.title }}
+                    </li>
+                    {% endfor %}
+                </ul>
+                <a href="/roadmap/{{ w.num }}" class="btn btn-secondary"
+                    style="font-size: 11px; padding: 6px 14px; width: fit-content;">Review Sprints</a>
+            </div>
+        </div>
+        {% else %}
+        <!-- Upcoming/Locked Week Card with Fade Out -->
+        <div class="roadmap-node node-fade-out">
+            <div class="node-dot">{{ w.num }}</div>
+            <div class="card" style="padding: var(--spacing-lg);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h2 style="font-size: 18px; margin-bottom: 2px;">{{ w.title }}</h2>
+                        <p class="text-muted" style="font-size: 13px; margin-bottom: 0;">{{ w.desc }}</p>
+                    </div>
+                    <span class="badge badge-secondary">Coming Soon</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% endfor %}
+    </section>
+
+</div>
+{% endblock %}

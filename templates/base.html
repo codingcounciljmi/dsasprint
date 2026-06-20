@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DSA Sprint JMI{% endblock %} - Coding Council</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+    <!-- Top Navigation Bar -->
+    <header class="header-nav">
+        <div class="max-width-container header-container">
+            <a href="/" class="logo-text">Coding Council</a>
+            
+            <nav class="nav-links">
+                <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">Home</a>
+                <a href="/roadmap" class="nav-link {% if request.path.startswith('/roadmap') %}active{% endif %}">Roadmap</a>
+                <a href="/contests" class="nav-link {% if request.path.startswith('/contests') %}active{% endif %}">Contests</a>
+                <a href="/leaderboard" class="nav-link {% if request.path == '/leaderboard' %}active{% endif %}">Leaderboard</a>
+                {% if user and (user.is_admin or user.email == "dev@codingcouncil.org") %}
+                <a href="/admin" class="nav-link {% if request.path.startswith('/admin') %}active{% endif %}">Admin</a>
+                {% endif %}
+            </nav>
+            
+            <div class="auth-actions">
+                {% if user %}
+                    <a href="/profile" class="flex-row-center" style="font-weight: 600; text-transform: capitalize;">
+                        <img src="{{ user.avatar_url or 'https://lh3.googleusercontent.com/aida-public/AB6AXuDmf8KszUC4E3c-QG-eC33WsO4jFRndV2y1whC8nXhUeDaykqUBZF-eVPu3PXEdWi0RbfHYOvujbBnxiJdIfDnuDJPN3fRtNRiP-wU-ohZ2pmG5zN_KHQ2bvYJ9S8q10aTEbirjfBP-j-9Hfed69-V3d8Sf3q3VZiJJXfBdNawZ94G96A--eaR8OhaVLOBY76oh0GIcSGGyJc4_klBQK8stfqDE086cL4yv76Xh-XpBUg8SzxjcOudponDodF1QjntSo5z8wG7A0ng' }}" alt="Profile avatar" class="avatar-img">
+                        <span style="font-size: 14px;">{{ user.name.split()[0] }}</span>
+                    </a>
+                    <button id="btn-logout" class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;">Sign Out</button>
+                {% else %}
+                    <div id="btn-login-container" style="display: inline-block;"></div>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Content Wrapper -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    {% block footer %}
+    <footer class="footer">
+        <div class="max-width-container footer-container">
+            <div>
+                <h3 style="font-size: 16px; margin-bottom: 4px;">DSA Sprint JMI</h3>
+                <p class="text-muted" style="font-size: 12px;">© 2026 DSA Sprint JMI. Academic Excellence through Practice by Coding Council.</p>
+            </div>
+            <div class="footer-links">
+                <a href="#" class="text-muted" style="font-size: 12px; text-decoration: underline;">About JMI</a>
+                <a href="/roadmap" class="text-muted" style="font-size: 12px; text-decoration: underline;">Curriculum</a>
+                <a href="#" class="text-muted" style="font-size: 12px; text-decoration: underline;">Contact Support</a>
+            </div>
+        </div>
+    </footer>
+    {% endblock %}
+
+    <script>
+
+        // Logout Handler
+        const logoutBtn = document.getElementById('btn-logout');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+                // Clear Flask server session
+                const response = await fetch('/api/auth/logout', {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                if (result.success) {
+                    window.location.href = '/';
+                }
+            });
+        }
+
+        // Global showToast helper
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.style.cssText = `
+                pointer-events: auto;
+                min-width: 300px;
+                max-width: 450px;
+                background-color: var(--color-surface);
+                color: var(--color-on-surface);
+                padding: var(--spacing-md) var(--spacing-lg);
+                border-radius: var(--border-radius-lg);
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+                display: flex;
+                align-items: center;
+                gap: var(--spacing-sm);
+                transform: translateY(100px);
+                opacity: 0;
+                transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+                border-left: 4px solid var(--color-primary);
+                margin-top: 8px;
+            `;
+            
+            let icon = 'info';
+            if (type === 'error') {
+                icon = 'error';
+                toast.style.borderLeftColor = 'var(--color-error)';
+            } else if (type === 'success') {
+                icon = 'check_circle';
+                toast.style.borderLeftColor = 'var(--color-primary)';
+            } else if (type === 'warning') {
+                icon = 'warning';
+                toast.style.borderLeftColor = 'var(--color-secondary)';
+            }
+            
+            toast.innerHTML = `
+                <span class="material-symbols-outlined" style="color: ${type === 'error' ? 'var(--color-error)' : 'var(--color-primary)'}; font-size: 20px;">${icon}</span>
+                <span style="font-size: 13px; font-weight: 500; flex-grow: 1; font-family: var(--font-body);">${message}</span>
+                <button style="background: none; border: none; color: var(--color-outline); cursor: pointer; display: flex; padding: 0; align-items: center;" onclick="this.parentElement.remove()">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">close</span>
+                </button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => {
+                toast.style.transform = 'translateY(0)';
+                toast.style.opacity = '1';
+            }, 10);
+            
+            // Auto dismiss after 5 seconds
+            setTimeout(() => {
+                toast.style.transform = 'translateY(-20px)';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        };
+
+        // Check for admin unauthorized query parameter
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('admin') === 'unauthorized') {
+                showToast("Access Denied: You do not have permissions to access the Admin Panel.", "error");
+            }
+        });
+    </script>
+    
+    <!-- Toast notifications container -->
+    <div id="toast-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 10000; display: flex; flex-direction: column; gap: var(--spacing-sm); pointer-events: none;"></div>
+    
+    {% if not user %}
+    <!-- Google Identity Services (GSI) Sign-In -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        async function handleGoogleLoginResponse(response) {
+            try {
+                const idToken = response.credential;
+                
+                // Establish backend session
+                const loginRes = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idToken: idToken })
+                });
+                
+                const sessionRes = await loginRes.json();
+                if (sessionRes.success) {
+                    if (sessionRes.needsOnboarding) {
+                        window.location.href = '/onboarding';
+                    } else {
+                        window.location.reload();
+                    }
+                } else {
+                    showToast("Session registration failed: " + sessionRes.error, "error");
+                }
+            } catch (err) {
+                console.error("Google authentication error:", err);
+                showToast("Google Authentication failed: " + err.message, "error");
+            }
+        }
+
+        window.addEventListener('load', () => {
+            if (window.google && window.google.accounts && "{{ google_client_id }}") {
+                google.accounts.id.initialize({
+                    client_id: "{{ google_client_id }}",
+                    callback: handleGoogleLoginResponse
+                });
+                
+                const btnContainer = document.getElementById('btn-login-container');
+                if (btnContainer) {
+                    google.accounts.id.renderButton(
+                        btnContainer,
+                        { theme: "outline", size: "medium" }
+                    );
+                }
+                
+                // Trigger One Tap Prompt
+                google.accounts.id.prompt((notification) => {
+                    if (notification.isNotDisplayed()) {
+                        console.log("One Tap not displayed:", notification.getNotDisplayedReason());
+                    } else if (notification.isSkippedMoment()) {
+                        console.log("One Tap skipped:", notification.getSkippedReason());
+                    }
+                });
+            }
+        });
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

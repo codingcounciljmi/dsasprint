@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Register for {{ contest.title }} - DSA Sprint JMI{% block title_suffix %}{% endblock %}{% endblock %}
+
+{% block content %}
+<div class="max-width-container" style="max-width: 800px;">
+    
+    <a href="/contests" class="flex-row-center text-muted" style="margin-bottom: var(--spacing-md); font-family: var(--font-label); font-size: 12px; font-weight: 600;">
+        <span class="material-symbols-outlined" style="font-size: 16px;">arrow_back</span> BACK TO CONTESTS
+    </a>
+
+    <div class="card" style="padding: var(--spacing-xl);">
+        
+        <div class="flex-row-center" style="margin-bottom: var(--spacing-md);">
+            <div style="width: 48px; height: 48px; border-radius: var(--border-radius-lg); background-color: var(--color-secondary-container); display: flex; align-items: center; justify-content: center;">
+                <span class="material-symbols-outlined" style="color: var(--color-primary); font-size: 28px;">emoji_events</span>
+            </div>
+            <div>
+                <span style="font-family: var(--font-label); font-weight: 700; font-size: 11px; color: var(--color-primary); letter-spacing: 0.05em; text-transform: uppercase;">
+                    Weekly Sprint
+                </span>
+                <h1 style="font-size: 24px; margin-top: 2px;">{{ contest.title }}</h1>
+            </div>
+        </div>
+
+        <p class="text-muted" style="font-size: 15px; margin-bottom: var(--spacing-xl);">
+            {{ contest.description }}. Solve core coding tasks, compile solutions on local compilers (via Judge0 API), and rank on global Coding Council standings.
+        </p>
+
+        <!-- Rules Checklist -->
+        <div style="background-color: var(--color-surface-container-low); padding: var(--spacing-lg); border-radius: var(--border-radius-lg); margin-bottom: var(--spacing-xl); border: 1px solid var(--color-outline-variant);">
+            <h3 style="font-size: 16px; margin-bottom: var(--spacing-sm); display: flex; align-items: center; gap: var(--spacing-xs);">
+                <span class="material-symbols-outlined" style="color: var(--color-primary);">gavel</span>
+                Sprint Guidelines & Rules
+            </h3>
+            
+            <ul style="list-style: none; display: flex; flex-direction: column; gap: var(--spacing-sm); padding-left: var(--spacing-xs);">
+                <li class="flex-row-center" style="font-size: 14px; align-items: flex-start;">
+                    <span class="material-symbols-outlined" style="color: var(--color-primary); font-size: 18px; margin-top: 2px;">check_circle</span>
+                    <span><strong>Duration:</strong> 120 minutes continuous timer starts as soon as you enter.</span>
+                </li>
+                <li class="flex-row-center" style="font-size: 14px; align-items: flex-start;">
+                    <span class="material-symbols-outlined" style="color: var(--color-primary); font-size: 18px; margin-top: 2px;">check_circle</span>
+                    <span><strong>Compiler:</strong> C++ (GCC 9.2.0), Java (OpenJDK 13.0.1), Python (3.8.1). Run tests to verify outputs.</span>
+                </li>
+                <li class="flex-row-center" style="font-size: 14px; align-items: flex-start;">
+                    <span class="material-symbols-outlined" style="color: var(--color-primary); font-size: 18px; margin-top: 2px;">check_circle</span>
+                    <span><strong>Scoring:</strong> Points are proportional to the number of test cases passed. No negative markings.</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Registration Action Form -->
+        <form method="POST" action="/contests/register/{{ contest.id }}">
+            <div style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+                <div class="flex-row-center" style="align-items: flex-start;">
+                    <input type="checkbox" id="agree-rules" required style="margin-top: 4px; cursor: pointer;">
+                    <label for="agree-rules" style="font-size: 13px; color: var(--color-on-surface-variant); cursor: pointer;">
+                        I agree to follow the Coding Council code of conduct, solve problems individually, and maintain academic integrity.
+                    </label>
+                </div>
+                
+                <div style="display: flex; gap: var(--spacing-md); margin-top: var(--spacing-sm);">
+                    <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">Confirm Registration</button>
+                    <a href="/contests" class="btn btn-secondary" style="padding: 12px 24px;">Cancel</a>
+                </div>
+            </div>
+        </form>
+
+    </div>
+
+</div>
+{% endblock %}
