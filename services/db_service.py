@@ -131,19 +131,24 @@ seed_supabase_if_empty()
 
 def get_user(uid):
     client = get_supabase_client()
+    user = None
     if client is not None:
         try:
             user = client.table('users').get_by_id(uid, 'uid')
-            if user:
-                return user
         except Exception as e:
             logger.error(f"Supabase get_user error: {e}")
             
-    # Fallback to local DB
+    # Fallback / merge with local DB
     local_data = _read_local_db()
-    user = local_data["users"].get(uid)
-    if user:
-        user["uid"] = uid
+    local_user = local_data["users"].get(uid)
+    if not user:
+        user = local_user
+        if user:
+            user["uid"] = uid
+    else:
+        # Merge local-only fields (like soft_banned_until) into the cloud user dict
+        if local_user and "soft_banned_until" in local_user:
+            user["soft_banned_until"] = local_user["soft_banned_until"]
     return user
 
 def save_user(uid, user_data):
@@ -174,7 +179,7 @@ def save_user(uid, user_data):
         except Exception as e:
             logger.error(f"Supabase save_user error: {e}")
             
-    # Always write to local DB as fallback/sync
+    # Always write to local DB as fallback/sync (including the soft ban state)
     local_data = _read_local_db()
     local_data["users"][uid] = payload
     _write_local_db(local_data)
@@ -182,16 +187,25 @@ def save_user(uid, user_data):
 
 def get_all_users():
     client = get_supabase_client()
+    users = None
     if client is not None:
         try:
             users = client.table('users').select()
-            if users is not None:
-                return users
         except Exception as e:
             logger.error(f"Supabase get_all_users error: {e}")
             
     local_data = _read_local_db()
-    return list(local_data["users"].values())
+    if users is None:
+        return list(local_data["users"].values())
+        
+    # Merge local-only fields (like soft_banned_until) into the cloud users list
+    for u in users:
+        u_uid = u.get("uid")
+        if u_uid and u_uid in local_data["users"]:
+            local_user = local_data["users"][u_uid]
+            if "soft_banned_until" in local_user:
+                u["soft_banned_until"] = local_user["soft_banned_until"]
+    return users
 
 def get_problem(problem_id):
     client = get_supabase_client()

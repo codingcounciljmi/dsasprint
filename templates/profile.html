@@ -90,6 +90,8 @@
                             <th>Status</th>
                             <th>Score</th>
                             <th>Language</th>
+                            <th>Submitted At</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -104,11 +106,28 @@
                                     </td>
                                     <td style="font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">{{ s.score }} / {{ s.maxScore|default(100) }}</td>
                                     <td style="font-family: var(--font-mono);">{{ s.language }}</td>
+                                    <td class="submission-time" data-timestamp="{{ s.timestamp }}">
+                                        {{ s.timestamp }}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-secondary btn-view-code" 
+                                                data-code="{{ s.code }}" 
+                                                data-problem="{{ s.problemTitle }}" 
+                                                data-status="{{ s.status }}" 
+                                                data-lang="{{ s.language }}"
+                                                data-score="{{ s.score }} / {{ s.maxScore|default(100) }}"
+                                                data-runtime="{{ s.max_time_ms|default(0) }}ms"
+                                                data-memory="{% if s.max_memory_kb %}{{ (s.max_memory_kb / 1024)|round(2) }} MB{% else %}-{% endif %}"
+                                                data-accuracy="{% if s.totalCases is defined and s.totalCases %}{{ s.passedCases }} / {{ s.totalCases }} passed{% else %}-{% endif %}"
+                                                style="font-size: 11px; padding: 6px 10px; text-transform: uppercase;">
+                                            View Code
+                                        </button>
+                                    </td>
                                 </tr>
                             {% endfor %}
                         {% else %}
                             <tr>
-                                <td colspan="4" style="text-align: center; color: var(--color-outline); padding: var(--spacing-xl);">
+                                <td colspan="6" style="text-align: center; color: var(--color-outline); padding: var(--spacing-xl);">
                                     {% if is_own_profile %}You haven't submitted any solutions yet.{% else %}No submissions yet.{% endif %}
                                 </td>
                             </tr>
@@ -121,4 +140,103 @@
     </div>
 
 </div>
+
+<!-- View Code Modal -->
+<div id="code-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 10000; padding: var(--spacing-md);">
+    <div class="card" style="max-width: 800px; width: 100%; display: flex; flex-direction: column; max-height: 85vh; background-color: var(--color-surface); border: 1px solid var(--color-outline-variant); padding: var(--spacing-lg); border-radius: var(--border-radius-xl);">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-outline-variant); padding-bottom: var(--spacing-sm); margin-bottom: var(--spacing-md);">
+            <div>
+                <h3 id="modal-problem-title" style="font-size: 18px; margin-bottom: 4px;">Problem Title</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: var(--spacing-md); font-size: 12px; color: var(--color-on-surface-variant); font-family: var(--font-label); font-weight: 500;">
+                    <span>Language: <strong id="modal-lang" style="color: var(--color-primary);">-</strong></span>
+                    <span>Status: <strong id="modal-status">-</strong></span>
+                    <span>Score: <strong id="modal-score" style="color: var(--color-primary);">-</strong></span>
+                    <span>Accuracy: <strong id="modal-accuracy" style="color: var(--color-primary);">-</strong></span>
+                    <span>Runtime: <strong id="modal-runtime" style="color: var(--color-primary);">-</strong></span>
+                    <span>Memory: <strong id="modal-memory" style="color: var(--color-primary);">-</strong></span>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="close-modal-btn" style="padding: 6px 12px; font-size: 11px;">Close</button>
+        </div>
+        <div style="flex-grow: 1; overflow-y: auto; background-color: #1e1e1e; border-radius: var(--border-radius-lg); padding: var(--spacing-md);">
+            <pre style="margin: 0;"><code id="modal-code-content" style="font-family: var(--font-mono); font-size: 13px; color: #d4d4d4; white-space: pre-wrap; word-break: break-all;"></code></pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const modal = document.getElementById('code-modal');
+        const modalTitle = document.getElementById('modal-problem-title');
+        const modalLang = document.getElementById('modal-lang');
+        const modalStatus = document.getElementById('modal-status');
+        const modalScore = document.getElementById('modal-score');
+        const modalAccuracy = document.getElementById('modal-accuracy');
+        const modalRuntime = document.getElementById('modal-runtime');
+        const modalMemory = document.getElementById('modal-memory');
+        const modalCode = document.getElementById('modal-code-content');
+        const closeBtn = document.getElementById('close-modal-btn');
+        
+        document.querySelectorAll('.btn-view-code').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const code = this.getAttribute('data-code');
+                const problem = this.getAttribute('data-problem');
+                const status = this.getAttribute('data-status');
+                const lang = this.getAttribute('data-lang');
+                const score = this.getAttribute('data-score');
+                const runtime = this.getAttribute('data-runtime');
+                const memory = this.getAttribute('data-memory');
+                const accuracy = this.getAttribute('data-accuracy');
+                
+                modalTitle.textContent = problem;
+                modalLang.textContent = lang;
+                modalStatus.textContent = status;
+                modalScore.textContent = score;
+                modalRuntime.textContent = runtime;
+                modalMemory.textContent = memory;
+                modalAccuracy.textContent = accuracy;
+                modalCode.textContent = code;
+                
+                // Color status badge-style inside modal
+                if (status === 'Accepted') {
+                    modalStatus.style.color = '#065f46';
+                } else {
+                    modalStatus.style.color = '#ba1a1a';
+                }
+                
+                modal.style.display = 'flex';
+            });
+        });
+        
+        closeBtn.addEventListener('click', function() {
+            modal.style.display = 'none';
+        });
+        
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+        
+        // Format ISO timestamps to local human-readable string
+        document.querySelectorAll('.submission-time').forEach(el => {
+            const isoStr = el.getAttribute('data-timestamp');
+            if (isoStr) {
+                try {
+                    const date = new Date(isoStr);
+                    el.textContent = date.toLocaleString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                } catch(e) {
+                    // Fallback to raw text
+                }
+            }
+        });
+    });
+</script>
 {% endblock %}

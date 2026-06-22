@@ -189,6 +189,8 @@
             showToast("You have submitted this contest early. Standings will be finalized after the contest ends!", "success");
         } else if (urlParams.get('registration') === 'closed') {
             showToast("Registrations have closed. You can only register more than 30 minutes before the scheduled start time.", "warning");
+        } else if (urlParams.get('banned') === 'true') {
+            showToast("You are temporarily soft-banned from registering or entering contests due to academic integrity violation.", "danger");
         }
     });
 </script>

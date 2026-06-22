@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, session, redirect, url_for, reques
 from config import Config
 from services.db_service import get_user, get_problem, get_all_problems
 from services.contest_service import get_contests_dashboard_data, get_contest_details
-from services.user_service import register_user_for_contest, get_contest_rankings, submit_contest_early
+from services.user_service import register_user_for_contest, get_contest_rankings, submit_contest_early, is_user_soft_banned
 
 contests_bp = Blueprint('contests', __name__)
 
@@ -31,6 +31,8 @@ def register(contest_id):
         return redirect(url_for('contests.contests_index') + "?auth=required")
         
     uid = session['uid']
+    if is_user_soft_banned(uid):
+        return redirect(url_for('contests.contests_index') + "?banned=true")
     user = get_user(uid)
     contest = get_contest_details(contest_id)
     if not contest:
@@ -77,6 +79,8 @@ def live_contest(contest_id):
         return redirect(url_for('contests.contests_index') + "?auth=required")
         
     uid = session['uid']
+    if is_user_soft_banned(uid):
+        return redirect(url_for('contests.contests_index') + "?banned=true")
     user = get_user(uid)
     
     contest = get_contest_details(contest_id)
@@ -119,6 +123,8 @@ def coding_workspace(contest_id, problem_id):
         return redirect(url_for('contests.contests_index') + "?auth=required")
         
     uid = session['uid']
+    if is_user_soft_banned(uid):
+        return redirect(url_for('contests.contests_index') + "?banned=true")
     user = get_user(uid)
     
     contest = get_contest_details(contest_id)

@@ -118,6 +118,24 @@
                 <button type="submit" class="btn btn-primary" style="font-size: 11px; padding: 10px 16px; margin-top: var(--spacing-xs); width: fit-content;">Save Settings</button>
             </form>
         </div>
+
+        <!-- User Management / Soft Ban Card -->
+        <div class="card" style="padding: var(--spacing-lg); display: flex; flex-direction: column; gap: var(--spacing-sm); border-color: var(--color-outline-variant);">
+            <div class="flex-row-center" style="gap: var(--spacing-xs); margin-bottom: 2px;">
+                <span class="material-symbols-outlined text-primary" style="color: var(--color-error) !important;">gavel</span>
+                <h3 style="font-size: 18px; margin: 0;">Suspensions & Soft Ban</h3>
+            </div>
+            <p class="text-muted" style="font-size: 13px; margin: 0;">Search any competitor by name or email to temporarily suspend them from participating in competitive contests for 3 weeks.</p>
+            
+            <div style="display: flex; gap: var(--spacing-xs); margin-top: var(--spacing-xs);">
+                <input type="text" id="user-search-input" placeholder="Search by name or email..." style="flex-grow: 1; padding: 8px 12px; border-radius: var(--border-radius-md); border: 1px solid var(--color-outline-variant); background: var(--color-surface-container-low); color: var(--color-on-surface); font-size: 13px;">
+                <button type="button" id="btn-search-users" class="btn btn-primary" style="font-size: 11px; padding: 8px 16px;">Search</button>
+            </div>
+            
+            <div id="search-results-container" style="margin-top: var(--spacing-xs); max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--spacing-sm);">
+                <p class="text-muted" style="font-size: 11px; text-align: center; margin-top: var(--spacing-md);">Search result output will show here.</p>
+            </div>
+        </div>
         
     </section>
 
@@ -411,5 +429,100 @@
     function closeDeleteModal() {
         document.getElementById('delete-confirm-modal').style.display = 'none';
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('user-search-input');
+        const searchBtn = document.getElementById('btn-search-users');
+        const resultsContainer = document.getElementById('search-results-container');
+        
+        async function performSearch() {
+            const query = searchInput.value.trim();
+            if (!query) {
+                resultsContainer.innerHTML = '<p class="text-muted" style="font-size: 12px; text-align: center;">Enter a search term.</p>';
+                return;
+            }
+            resultsContainer.innerHTML = '<p class="text-muted" style="font-size: 12px; text-align: center;">Searching...</p>';
+            try {
+                const res = await fetch(`/admin/users/search?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                
+                if (data.users.length === 0) {
+                    resultsContainer.innerHTML = '<p class="text-muted" style="font-size: 12px; text-align: center;">No matching users found.</p>';
+                    return;
+                }
+                
+                resultsContainer.innerHTML = '';
+                data.users.forEach(u => {
+                    const div = document.createElement('div');
+                    div.style.display = 'flex';
+                    div.style.alignItems = 'center';
+                    div.style.justifyContent = 'space-between';
+                    div.style.padding = '8px';
+                    div.style.backgroundColor = 'var(--color-surface-container-low)';
+                    div.style.borderRadius = 'var(--border-radius-lg)';
+                    div.style.gap = '8px';
+                    
+                    let banStatusText = '';
+                    let banBtnHTML = '';
+                    
+                    if (u.is_banned) {
+                        const banDate = new Date(u.ban_display).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                        banStatusText = `<span style="font-size: 10px; color: var(--color-error); font-weight: 600;">Suspended until ${banDate}</span>`;
+                        banBtnHTML = `<button class="btn btn-secondary" onclick="toggleBan('${u.uid}', 'unban')" style="font-size: 9px; padding: 4px 8px; text-transform: uppercase; margin: 0;">Unban</button>`;
+                    } else {
+                        banStatusText = `<span style="font-size: 10px; color: #065f46; font-weight: 600;">Active</span>`;
+                        banBtnHTML = `<button class="btn btn-danger" onclick="toggleBan('${u.uid}', 'ban')" style="font-size: 9px; padding: 4px 8px; text-transform: uppercase; margin: 0;">Soft Ban</button>`;
+                    }
+                    
+                    div.innerHTML = `
+                        <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; flex-grow: 1;">
+                            <img src="${u.avatar_url || 'https://lh3.googleusercontent.com/a/default-user'}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;" onerror="this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuDdP_mVqWNCUSSQN-15NwCfpjWv5ef7R-wejLtE9-yRACT7RcYmpybLbmQy1QRS4lbp-AOenGMmec0Hgk-GsNOQY_k9OPnF_Vwl0YkBuRBGRrCeicaiFIIEZ87II2TGwb3TZLcgKrAdpHEl3fxljvaFaj2Ph5SAGudRppBPXNBXu98IjrPWUkUJuyQvy6Zhq9s1kiYS3fsUrAU_MVaq7QZr_KGB7E8Bi3VSZp-XEchhr1wyA2JO7dggSE6j7uBALKD9yND9c7TI19o'">
+                            <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;">
+                                <div style="font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; color: var(--color-on-surface);">${u.name}</div>
+                                <div style="font-size: 11px; overflow: hidden; text-overflow: ellipsis;" class="text-muted">${u.email}</div>
+                                <div style="margin-top: 2px;">${banStatusText}</div>
+                            </div>
+                        </div>
+                        <div>
+                            ${banBtnHTML}
+                        </div>
+                    `;
+                    resultsContainer.appendChild(div);
+                });
+            } catch(err) {
+                resultsContainer.innerHTML = '<p class="text-muted" style="font-size: 12px; text-align: center; color: var(--color-error);">Error loading users.</p>';
+            }
+        }
+        
+        searchBtn.addEventListener('click', performSearch);
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+        
+        window.toggleBan = async function(uid, action) {
+            try {
+                const res = await fetch('/admin/users/soft_ban', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid, action })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    performSearch();
+                    if (window.showToast) {
+                        window.showToast(data.message, "success");
+                    }
+                } else {
+                    if (window.showToast) {
+                        window.showToast(data.error || "Action failed", "danger");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+    });
 </script>
 {% endblock %}

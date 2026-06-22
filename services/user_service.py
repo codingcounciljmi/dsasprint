@@ -184,3 +184,18 @@ def submit_contest_early(uid, contest_id):
         return True
     return False
 
+def is_user_soft_banned(uid):
+    user = get_user(uid)
+    if not user or not user.get("soft_banned_until"):
+        return False
+    try:
+        banned_until_str = user["soft_banned_until"]
+        if banned_until_str.endswith('Z'):
+            banned_until_str = banned_until_str[:-1]
+        banned_until = datetime.fromisoformat(banned_until_str)
+        return datetime.utcnow() < banned_until
+    except Exception as e:
+        logger.error(f"Error parsing soft ban date: {e}")
+        return False
+
+

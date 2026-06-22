@@ -433,6 +433,67 @@ def update_settings():
     flash("Active week and day settings updated successfully.")
     return redirect(url_for('admin.admin_index'))
 
+@admin_bp.route('/admin/users/search')
+def search_users():
+    query = request.args.get('q', '').strip().lower()
+    if not query:
+        return jsonify({"users": []})
+        
+    from services.db_service import get_all_users
+    all_users = get_all_users()
+    matched = []
+    for u in all_users:
+        name = u.get("name", "").lower()
+        email = u.get("email", "").lower()
+        if query in name or query in email:
+            is_banned = False
+            ban_display = ""
+            soft_banned_until = u.get("soft_banned_until")
+            if soft_banned_until:
+                try:
+                    from services.user_service import is_user_soft_banned
+                    is_banned = is_user_soft_banned(u.get("uid"))
+                    if is_banned:
+                        ban_display = soft_banned_until
+                except Exception:
+                    pass
+                    
+            matched.append({
+                "uid": u.get("uid"),
+                "name": u.get("name", "Competitor"),
+                "email": u.get("email", ""),
+                "avatar_url": u.get("avatar_url", ""),
+                "is_banned": is_banned,
+                "ban_display": ban_display
+            })
+    return jsonify({"users": matched})
+
+@admin_bp.route('/admin/users/soft_ban', methods=['POST'])
+def soft_ban_user():
+    data = request.json or {}
+    target_uid = data.get('uid')
+    action = data.get('action')
+    
+    if not target_uid or action not in ['ban', 'unban']:
+        return jsonify({"success": False, "error": "Invalid parameters"}), 400
+        
+    from services.db_service import save_user
+    from datetime import timedelta
+    import datetime
+    
+    if action == 'ban':
+        ban_until = (datetime.datetime.utcnow() + timedelta(weeks=3)).isoformat() + 'Z'
+        save_user(target_uid, {
+            "soft_banned_until": ban_until
+        })
+        return jsonify({"success": True, "message": "User soft-banned for 3 weeks."})
+    else:
+        save_user(target_uid, {
+            "soft_banned_until": None
+        })
+        return jsonify({"success": True, "message": "User unbanned successfully."})
+
+
 
 
 

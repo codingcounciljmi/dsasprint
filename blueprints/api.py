@@ -5,7 +5,7 @@ import logging
 from datetime import datetime
 from config import Config
 from services.db_service import get_problem, save_submission
-from services.user_service import record_problem_solve
+from services.user_service import record_problem_solve, is_user_soft_banned
 
 logger = logging.getLogger(__name__)
 api_bp = Blueprint('api', __name__)
@@ -135,6 +135,8 @@ def submit_code():
         return jsonify({"error": "Unauthorized. Please sign in to submit code."}), 401
         
     uid = session['uid']
+    if is_user_soft_banned(uid):
+        return jsonify({"error": "You are temporarily soft-banned from participating in contests."}), 403
     data = request.json or {}
     code = data.get('code')
     lang_name = data.get('language')

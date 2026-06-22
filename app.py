@@ -51,9 +51,25 @@ def check_onboarding():
     return None
 
 @app.context_processor
-def inject_auth_config():
+def inject_global_vars():
+    from services.user_service import is_user_soft_banned
+    from services.db_service import get_user
+    user_is_banned = False
+    banned_until_str = ""
+    logged_in_user = None
+    
+    if 'uid' in session:
+        uid = session['uid']
+        user_is_banned = is_user_soft_banned(uid)
+        logged_in_user = get_user(uid)
+        if user_is_banned and logged_in_user:
+            banned_until_str = logged_in_user.get("soft_banned_until", "")
+            
     return dict(
-        google_client_id=Config.GOOGLE_CLIENT_ID
+        google_client_id=Config.GOOGLE_CLIENT_ID,
+        user_is_banned=user_is_banned,
+        banned_until_str=banned_until_str,
+        user=logged_in_user
     )
 
 if __name__ == '__main__':
