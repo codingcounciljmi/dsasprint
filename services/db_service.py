@@ -276,6 +276,21 @@ def save_submission(sub_id, submission_data):
     _write_local_db(local_data)
     return True
 
+def _submission_sort_key(sub):
+    t_str = str(sub.get("timestamp", ""))
+    if not t_str:
+        return (0, "")
+    try:
+        # Check if it looks like a valid ISO timestamp format (e.g., YYYY-MM-DD...)
+        if len(t_str) >= 10 and t_str[4] == '-' and t_str[7] == '-':
+            from datetime import datetime
+            clean_str = t_str.replace('Z', '+00:00')
+            datetime.fromisoformat(clean_str)
+            return (1, t_str)
+    except Exception:
+        pass
+    return (0, t_str)
+
 def get_submissions_by_user(uid):
     # Build a map of problem_id to maxScore to populate missing fields on old submissions
     try:
@@ -293,8 +308,7 @@ def get_submissions_by_user(uid):
                 for s in user_subs:
                     if "maxScore" not in s or s["maxScore"] is None:
                         s["maxScore"] = problems_map.get(s.get("problemId"), 100)
-                # Parse timestamp if float/int, handle string sorting
-                user_subs.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
+                user_subs.sort(key=_submission_sort_key, reverse=True)
                 return user_subs
         except Exception as e:
             logger.error(f"Supabase get_submissions_by_user error: {e}")
@@ -304,7 +318,7 @@ def get_submissions_by_user(uid):
     for s in user_subs:
         if "maxScore" not in s or s["maxScore"] is None:
             s["maxScore"] = problems_map.get(s.get("problemId"), 100)
-    user_subs.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
+    user_subs.sort(key=_submission_sort_key, reverse=True)
     return user_subs
 
 def save_contest(contest_id, contest_data):

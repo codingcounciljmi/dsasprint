@@ -464,7 +464,8 @@ def search_users():
                 "email": u.get("email", ""),
                 "avatar_url": u.get("avatar_url", ""),
                 "is_banned": is_banned,
-                "ban_display": ban_display
+                "ban_display": ban_display,
+                "is_admin": u.get("is_admin", False)
             })
     return jsonify({"users": matched})
 
@@ -492,6 +493,32 @@ def soft_ban_user():
             "soft_banned_until": None
         })
         return jsonify({"success": True, "message": "User unbanned successfully."})
+
+@admin_bp.route('/admin/users/toggle_admin', methods=['POST'])
+def toggle_admin_user():
+    data = request.json or {}
+    target_uid = data.get('uid')
+    
+    if not target_uid:
+        return jsonify({"success": False, "error": "Invalid parameters"}), 400
+        
+    from services.db_service import get_user, save_user
+    target_user = get_user(target_uid)
+    if not target_user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+        
+    current_status = target_user.get("is_admin", False)
+    new_status = not current_status
+    
+    if target_uid == session.get('uid') and current_status:
+        return jsonify({"success": False, "error": "Cannot remove admin permissions from yourself!"}), 400
+
+    save_user(target_uid, {
+        "is_admin": new_status
+    })
+    
+    status_str = "promoted to Admin" if new_status else "demoted from Admin"
+    return jsonify({"success": True, "message": f"User {status_str} successfully."})
 
 
 

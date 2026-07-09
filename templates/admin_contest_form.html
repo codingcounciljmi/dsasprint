@@ -142,19 +142,19 @@
                 <div class="grid-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--spacing-lg);">
                     <div class="form-group">
                         <label class="form-label" for="contest_id">Contest ID (Slug / Unique Key)*</label>
-                        <input class="input-text" id="contest_id" name="contest_id" type="text" placeholder="e.g. sprint-43" value="{{ form_data.contest_id if form_data else '' }}" {% if is_edit %}readonly style="background-color: var(--color-surface-container-low); cursor: not-allowed;"{% endif %} required>
+                        <input class="input-text" id="contest_id" name="contest_id" type="text" placeholder="e.g. weekly-contest-04" value="{{ form_data.contest_id if form_data else '' }}" {% if is_edit %}readonly style="background-color: var(--color-surface-container-low); cursor: not-allowed;"{% endif %} required>
                         <span class="text-muted" style="font-size: 11px;">{% if is_edit %}Contest ID cannot be changed.{% else %}Must be unique. No spaces. Use dashes.{% endif %}</span>
                     </div>
                     
                     <div class="form-group">
                         <label class="form-label" for="title">Contest Title*</label>
-                        <input class="input-text" id="title" name="title" type="text" placeholder="e.g. Sprint #43: Advanced Graphs" value="{{ form_data.title if form_data else '' }}" required>
+                        <input class="input-text" id="title" name="title" type="text" placeholder="e.g. Weekly Contest #4" value="{{ form_data.title if form_data else '' }}" required>
                     </div>
                 </div>
 
                 <div class="form-group" style="margin-top: var(--spacing-md);">
                     <label class="form-label" for="description">Custom Description (Optional)</label>
-                    <input class="input-text" id="description" name="description" type="text" placeholder="e.g. Oct 24, 2026 • 120 Minutes • Graphs, Trees" value="{{ form_data.description if form_data else '' }}">
+                    <input class="input-text" id="description" name="description" type="text" placeholder="e.g. Jun 28, 2026 • 120 Minutes • 2D Arrays and Palindromes" value="{{ form_data.description if form_data else '' }}">
                     <span class="text-muted" style="font-size: 11px;">Leaves empty to automatically build from Date and Duration.</span>
                 </div>
 
@@ -216,25 +216,180 @@
                 <h3 style="font-size: 18px; margin-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-outline-variant); padding-bottom: 6px;">Add New Questions (JSON Format)</h3>
                 
                 <div class="form-group">
-                    <label class="form-label" for="problems_json">Pasted Questions JSON</label>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-xs);">
+                        <label class="form-label" for="problems_json" style="margin-bottom: 0;">Pasted Questions JSON</label>
+                        <button type="button" class="btn btn-secondary" id="btn-copy-sample" style="font-size: 11px; padding: 4px 10px; height: auto; display: inline-flex; align-items: center; gap: 4px;">
+                            <span class="material-symbols-outlined" style="font-size: 14px;">content_copy</span>
+                            <span id="copy-btn-text">Copy Sample JSON</span>
+                        </button>
+                    </div>
                     <textarea class="textarea-json" id="problems_json" name="problems_json" placeholder='[
   {
-    "id": "new-problem-1",
+    "id": "even-or-odd-sum",
     "stage": 1,
-    "difficulty": "Beginner",
+    "difficulty": "Easy",
     "title": "Even or Odd Array Sum",
-    "description": "Given N integers, check if the sum is even or odd.",
-    "inputFormat": ["First line: N"],
-    "outputFormat": ["Print EVEN or ODD"],
-    "constraints": ["1 <= N <= 1000"],
-    "sampleTestCases": [{"input": "3\n1 2 3", "expectedOutput": "EVEN"}],
-    "hiddenTestCases": [{"input": "4\n1 1 1 1", "expectedOutput": "EVEN"}],
-    "maxScore": 100
+    "description": "Given N integers, check if the sum of all elements is even or odd.",
+    "inputFormat": [
+      "First line contains N.",
+      "Second line contains N integers."
+    ],
+    "outputFormat": [
+      "Print YES or NO"
+    ],
+    "constraints": [
+      "1 <= N <= 1000"
+    ],
+    "sampleTestCases": [
+      {"input": "3\n1 2 3", "expectedOutput": "YES"}
+    ],
+    "hiddenTestCases": [
+      {"input": "4\n1 2 3 4", "expectedOutput": "NO"}
+    ],
+    "maxScore": 100,
+    "starterCode": {
+      "cpp": "// C++ template",
+      "java": "// Java template",
+      "python": "# Python template"
+    }
+  },
+  {
+    "id": "reverse-string-vowels",
+    "stage": 1,
+    "difficulty": "Easy",
+    "title": "Reverse Vowels Only",
+    "description": "Reverse only the vowels in a given string s.",
+    "inputFormat": [
+      "A single line containing the string s."
+    ],
+    "outputFormat": [
+      "Print string with reversed vowels."
+    ],
+    "constraints": [
+      "1 <= s.length <= 10^5"
+    ],
+    "sampleTestCases": [
+      {"input": "hello", "expectedOutput": "holle"}
+    ],
+    "hiddenTestCases": [
+      {"input": "xyz", "expectedOutput": "xyz"}
+    ],
+    "maxScore": 100,
+    "starterCode": {
+      "cpp": "// C++ template",
+      "java": "// Java template",
+      "python": "# Python template"
+    }
   }
 ]'></textarea>
                     <span class="text-muted" style="font-size: 11px;">Pasting a valid JSON object or array of objects will automatically parse and save the problems, and attach them to this contest.</span>
                 </div>
             </div>
+
+            <script>
+                document.getElementById('btn-copy-sample').addEventListener('click', function() {
+                    const sampleJson = [
+  {
+    "id": "even-or-odd-sum",
+    "stage": 1,
+    "difficulty": "Easy",
+    "title": "Even or Odd Array Sum",
+    "description": "Given N integers, check if the sum of all elements is even or odd. Print YES if the sum is even, otherwise print NO.",
+    "inputFormat": [
+      "First line contains an integer N, the number of elements.",
+      "Second line contains N space-separated integers representing the array."
+    ],
+    "outputFormat": [
+      "Print YES if the sum is even, otherwise print NO."
+    ],
+    "constraints": [
+      "1 <= N <= 1000",
+      "-10^5 <= A[i] <= 10^5"
+    ],
+    "sampleTestCases": [
+      {
+        "input": "3\n1 2 3",
+        "expectedOutput": "YES"
+      },
+      {
+        "input": "4\n1 2 3 4",
+        "expectedOutput": "NO"
+      }
+    ],
+    "hiddenTestCases": [
+      {
+        "input": "1\n0",
+        "expectedOutput": "YES"
+      },
+      {
+        "input": "2\n-1 1",
+        "expectedOutput": "YES"
+      }
+    ],
+    "maxScore": 100,
+    "starterCode": {
+      "cpp": "#include <iostream>\\n#include <vector>\\nusing namespace std;\\n\\nvoid solve() {\\n    int n;\\n    if (cin >> n) {\\n        int sum = 0;\\n        for (int i = 0; i < n; i++) {\\n            int x;\\n            cin >> x;\\n            sum += x;\\n        }\\n        if (sum % 2 == 0) cout << \"YES\\\\n\";\\n        else cout << \"NO\\\\n\";\\n    }\\n}\\n\\nint main() {\\n    solve();\\n    return 0;\\n}",
+      "java": "import java.util.Scanner;\\n\\npublic class Main {\\n    public static void main(String[] args) {\\n        Scanner sc = new Scanner(System.in);\\n        if (sc.hasNextInt()) {\\n            int n = sc.nextInt();\\n            int sum = 0;\\n            for (int i = 0; i < n; i++) {\\n                sum += sc.nextInt();\\n            }\\n            if (sum % 2 == 0) System.out.println(\"YES\");\\n            else System.out.println(\"NO\");\\n        }\\n    }\\n}",
+      "python": "def solve():\\n    try:\\n        import sys\\n        input = sys.stdin.read\\n        data = input().split()\\n        if not data: return\\n        n = int(data[0])\\n        arr = [int(x) for x in data[1:n+1]]\\n        if sum(arr) % 2 == 0:\\n            print(\"YES\")\\n        else:\\n            print(\"NO\")\\n    except Exception:\\n        pass\\n\\nif __name__ == '__main__':\\n    solve()"
+    }
+  },
+  {
+    "id": "reverse-string-vowels",
+    "stage": 1,
+    "difficulty": "Easy",
+    "title": "Reverse Vowels Only",
+    "description": "Given a string s, reverse only all the vowels in the string and return it. The vowels are 'a', 'e', 'i', 'o', and 'u', and they can appear in both lower and upper cases.",
+    "inputFormat": [
+      "A single line containing the string s."
+    ],
+    "outputFormat": [
+      "Print the string with only the vowels reversed."
+    ],
+    "constraints": [
+      "1 <= s.length <= 10^5",
+      "s consists of printable ASCII characters."
+    ],
+    "sampleTestCases": [
+      {
+        "input": "hello",
+        "expectedOutput": "holle"
+      },
+      {
+        "input": "leetcode",
+        "expectedOutput": "leotcede"
+      }
+    ],
+    "hiddenTestCases": [
+      {
+        "input": "aA",
+        "expectedOutput": "Aa"
+      },
+      {
+        "input": "xyz",
+        "expectedOutput": "xyz"
+      }
+    ],
+    "maxScore": 100,
+    "starterCode": {
+      "cpp": "#include <iostream>\\n#include <string>\\nusing namespace std;\\n\\nvoid solve() {\\n    string s;\\n    if (cin >> s) {\\n        // Your logic here\\n        cout << s << \"\\\\n\";\\n    }\\n}\\n\\nint main() {\\n    solve();\\n    return 0;\\n}",
+      "java": "import java.util.Scanner;\\n\\npublic class Main {\\n    public static void main(String[] args) {\\n        Scanner sc = new Scanner(System.in);\\n        if (sc.hasNext()) {\\n            String s = sc.next();\\n            // Your logic here\\n            System.out.println(s);\\n        }\\n    }\\n}",
+      "python": "def solve():\\n    s = input().strip()\\n    # Your logic here\\n    print(s)\\n\\nif __name__ == '__main__':\\n    solve()"
+    }
+  }
+];
+                    
+                    navigator.clipboard.writeText(JSON.stringify(sampleJson, null, 2)).then(function() {
+                        const btnText = document.getElementById('copy-btn-text');
+                        const originalText = btnText.textContent;
+                        btnText.textContent = 'Copied!';
+                        setTimeout(function() {
+                            btnText.textContent = originalText;
+                        }, 2000);
+                    }).catch(function(err) {
+                        console.error('Could not copy text: ', err);
+                    });
+                });
+            </script>
 
             <div style="display: flex; justify-content: flex-end; gap: var(--spacing-md); margin-top: var(--spacing-xl); border-top: 1px solid var(--color-outline-variant); padding-top: var(--spacing-lg);">
                 <a href="/admin" class="btn btn-secondary">Cancel</a>

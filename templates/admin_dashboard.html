@@ -473,18 +473,30 @@
                         banStatusText = `<span style="font-size: 10px; color: #065f46; font-weight: 600;">Active</span>`;
                         banBtnHTML = `<button class="btn btn-danger" onclick="toggleBan('${u.uid}', 'ban')" style="font-size: 9px; padding: 4px 8px; text-transform: uppercase; margin: 0;">Soft Ban</button>`;
                     }
+
+                    let adminBtnHTML = '';
+                    let adminBadgeHTML = '';
+                    if (u.is_admin) {
+                        adminBadgeHTML = `<span class="badge" style="background-color: var(--color-primary-container); color: var(--color-primary); font-size: 9px; padding: 1px 4px; margin-left: var(--spacing-xs);">Admin</span>`;
+                        adminBtnHTML = `<button class="btn btn-secondary" onclick="toggleAdmin('${u.uid}')" style="font-size: 9px; padding: 4px 8px; text-transform: uppercase; margin: 0; background-color: var(--color-surface-container-high); color: var(--color-on-surface-variant); border-color: var(--color-outline-variant);">Demote</button>`;
+                    } else {
+                        adminBtnHTML = `<button class="btn btn-primary" onclick="toggleAdmin('${u.uid}')" style="font-size: 9px; padding: 4px 8px; text-transform: uppercase; margin: 0; background-color: var(--color-primary); color: var(--color-on-primary);">Make Admin</button>`;
+                    }
                     
                     div.innerHTML = `
                         <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; flex-grow: 1;">
                             <img src="${u.avatar_url || 'https://lh3.googleusercontent.com/a/default-user'}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;" onerror="this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuDdP_mVqWNCUSSQN-15NwCfpjWv5ef7R-wejLtE9-yRACT7RcYmpybLbmQy1QRS4lbp-AOenGMmec0Hgk-GsNOQY_k9OPnF_Vwl0YkBuRBGRrCeicaiFIIEZ87II2TGwb3TZLcgKrAdpHEl3fxljvaFaj2Ph5SAGudRppBPXNBXu98IjrPWUkUJuyQvy6Zhq9s1kiYS3fsUrAU_MVaq7QZr_KGB7E8Bi3VSZp-XEchhr1wyA2JO7dggSE6j7uBALKD9yND9c7TI19o'">
                             <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;">
-                                <div style="font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; color: var(--color-on-surface);">${u.name}</div>
+                                <div style="font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; color: var(--color-on-surface); display: flex; align-items: center;">
+                                    ${u.name}${adminBadgeHTML}
+                                </div>
                                 <div style="font-size: 11px; overflow: hidden; text-overflow: ellipsis;" class="text-muted">${u.email}</div>
                                 <div style="margin-top: 2px;">${banStatusText}</div>
                             </div>
                         </div>
-                        <div>
+                        <div style="display: flex; gap: 4px; align-items: center;">
                             ${banBtnHTML}
+                            ${adminBtnHTML}
                         </div>
                     `;
                     resultsContainer.appendChild(div);
@@ -507,6 +519,29 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ uid, action })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    performSearch();
+                    if (window.showToast) {
+                        window.showToast(data.message, "success");
+                    }
+                } else {
+                    if (window.showToast) {
+                        window.showToast(data.error || "Action failed", "danger");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.toggleAdmin = async function(uid) {
+            try {
+                const res = await fetch('/admin/users/toggle_admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid })
                 });
                 const data = await res.json();
                 if (data.success) {
